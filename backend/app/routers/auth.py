@@ -143,7 +143,8 @@ def register(req: RegisterRequest, request: Request, db: Session = Depends(get_d
     client_ip = get_client_ip(request)
     register_id = f"register:{client_ip}"
     check_login_rate_limit(register_id)
-    existing = db.query(User).filter(User.email == req.email).first()
+    normalized_email = req.email.strip()
+    existing = db.query(User).filter(func.lower(User.email) == normalized_email.lower()).first()
     if existing:
         record_rate_limit_attempt(register_id)
         return error_response("Email already registered", 400)

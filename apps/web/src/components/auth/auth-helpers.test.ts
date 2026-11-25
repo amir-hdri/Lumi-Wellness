@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  apiErrorMessage,
   classifyResetFailure,
   httpStatusOf,
   isValidStoredUser,
@@ -73,5 +74,29 @@ describe("httpStatusOf and classifyResetFailure", () => {
     expect(classifyResetFailure({ response: { status: 422 } })).toBe("password");
     expect(classifyResetFailure(new Error("لینک منقضی شده"))).toBe("token");
     expect(classifyResetFailure(new Error("weird"))).toBe("unknown");
+  });
+});
+
+describe("apiErrorMessage", () => {
+  it("translates duplicate email 409 into Persian", () => {
+    const axiosErr = Object.assign(new Error("Request failed with status code 409"), {
+      response: { status: 409, data: { success: false, error: "Email already registered" } },
+    });
+    expect(apiErrorMessage(axiosErr, "ثبت عضو ناموفق بود")).toBe("این ایمیل قبلاً ثبت شده است");
+  });
+
+  it("returns fallback for non-Persian HTTP errors instead of raw Axios status text", () => {
+    const axiosErr = Object.assign(new Error("Request failed with status code 500"), {
+      response: { status: 500, data: { success: false, error: "Internal server error" } },
+    });
+    expect(apiErrorMessage(axiosErr, "ثبت عضو ناموفق بود")).toBe("ثبت عضو ناموفق بود");
+  });
+
+  it("preserves Persian backend or mock error messages", () => {
+    const axiosErr = Object.assign(new Error("Request failed with status code 400"), {
+      response: { status: 400, data: { error: "ایمیل تکراری است" } },
+    });
+    expect(apiErrorMessage(axiosErr, "fallback")).toBe("ایمیل تکراری است");
+    expect(apiErrorMessage(new Error("خطای ماک"), "fallback")).toBe("خطای ماک");
   });
 });

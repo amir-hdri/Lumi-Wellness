@@ -16,6 +16,7 @@ import { PageShell, PageHeader } from "@/components/twilight/Page";
 import { TwilightCard } from "@/components/twilight/controls";
 import { useCreateUser, useBranches } from "@/hooks/use-api";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { apiErrorMessage } from "@/components/auth/auth-helpers";
 
 const athleteSchema = z.object({
   firstName: z.string().min(1, "نام را وارد کنید"),
@@ -76,8 +77,8 @@ export default function NewAthletePage() {
       });
       toast.success("شاگرد جدید با موفقیت ثبت شد");
       router.push("/coach/athletes");
-    } catch {
-      toast.error("خطا در ثبت شاگرد جدید");
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "خطا در ثبت شاگرد جدید"));
     } finally {
       setIsSubmitting(false);
     }

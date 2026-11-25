@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, hash_password, require_roles
@@ -85,8 +86,8 @@ def update_user(
         return error_response("Only admins can edit staff accounts", 403)
     if current_user.role not in {"admin", "receptionist"} and req.email is not None and req.email != user.email:
         return error_response("Email changes require staff approval", 403)
-    if req.email is not None and req.email != user.email:
-        taken = db.query(User).filter(User.email == req.email, User.id != user_id).first()
+    if req.email is not None and req.email.strip().lower() != user.email.lower():
+        taken = db.query(User).filter(func.lower(User.email) == req.email.strip().lower(), User.id != user_id).first()
         if taken:
             return error_response("Email already registered", 409)
     update_data = req.model_dump(exclude_unset=True, by_alias=False)
@@ -183,7 +184,8 @@ def create_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "receptionist")),
 ):
-    existing = db.query(User).filter(User.email == req.email).first()
+    normalized_email = req.email.strip()
+    existing = db.query(User).filter(func.lower(User.email) == normalized_email.lower()).first()
     if existing:
         return error_response("Email already registered", 409)
     allowed_roles = {"athlete", "coach", "admin", "receptionist"}

@@ -83,11 +83,17 @@ export function httpStatusOf(error: unknown): number | undefined {
  */
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (typeof error === "object" && error !== null) {
-    const envelope = (error as HttpErrorShape).response?.data;
+    const response = (error as HttpErrorShape).response;
+    const envelope = response?.data;
     const fromEnvelope = envelope?.error ?? envelope?.message;
     // The backend answers in English; only the mock speaks Persian. Showing an
     // English sentence inside a Persian form is worse than the fallback.
     if (fromEnvelope && /[؀-ۿ]/.test(fromEnvelope)) return fromEnvelope;
+    if (fromEnvelope && /email already registered/i.test(fromEnvelope)) {
+      return "این ایمیل قبلاً ثبت شده است";
+    }
+    // Never fall through to Axios's raw "Request failed with status code XXX".
+    if (response !== undefined) return fallback;
   }
   if (error instanceof Error && error.message) return error.message;
   return fallback;

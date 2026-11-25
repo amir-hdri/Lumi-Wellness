@@ -98,6 +98,13 @@
 
 ## [2026-11-14T22:17:28.350344] Agent: antigravity
 - **خلاصه کار:** Session completed successfully.
+---
+
+## [2026-11-25T18:44:00+03:30] Agent: antigravity
+- **خلاصه کار:** بررسی و رفع علت خطای `409 Conflict` هنگام ثبت کاربر (`POST /api/v1/users`) و بررسی سلامت سرور تولید (`87.107.109.185`). لاگ های `lumi_backend` نشان داد درخواست ها به دلیل تکراری بودن ایمیل (`Email already registered`) با `409` رد می شدند و باگ `apiErrorMessage` باعث نمایش متن خام `Request failed with status code 409` به جای پیام فارسی می شد. همچنین بررسی یکتایی ایمیل در بک اند به صورت case-insensitive (`func.lower`) اصلاح شد.
+- **شواهد و راستی آزمایی:** `tsc --noEmit` بدون خطا، `vitest` (`34` فایل، `258` تست پاس)، `pytest` (`214 passed, 4 xfailed`)، بررسی سلامت سرور `87.107.109.185` (`lumi_backend` و `lumi_web` با پاسخ `200 OK`) و به روزرسانی `graphify`.
+- **فایل های تغییریافته:** `apps/web/src/components/auth/auth-helpers.ts`, `apps/web/src/components/auth/auth-helpers.test.ts`, `apps/web/src/app/coach/athletes/new/page.tsx`, `backend/app/routers/users.py`, `backend/app/routers/auth.py`, `.context/STATE.md`, `.context/SESSION_LOG.md`
+- **تسک پیشنهادی بعدی:** کامیت، پوش و دیپلوی تغییرات به سرور `87.107.109.185` پس از تایید کاربر.
 - **فایل‌های تغییریافته:** none
 - **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
 ---
@@ -130,4 +137,10 @@
   - پاس شدن ۱۰۰٪ تمامی ۳۴ فایل تست و ۲۵۵ تست واحد با `vitest`.
 - **فایل‌های تغییریافته:** `apps/web/src/app/athlete/membership/page.tsx`, `apps/web/src/app/layout.tsx`, `apps/web/src/components/chat/MessagesPage.tsx`, `.context/STATE.md`, `.context/SESSION_LOG.md`
 - **تسک پیشنهادی بعدی:** ثبت کامیت، پوش به گیت‌هاب و استقرار کانتینر به‌روزشده فرانت‌اند روی سرور ورکر بارپرو (`87.107.109.185`).
+---
+
+## [2026-11-25T18:46:07.435379] Agent: antigravity
+- **خلاصه کار:** Session completed successfully.
+- **فایل‌های تغییریافته:** none
+- **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
 ---
