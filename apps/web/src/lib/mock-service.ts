@@ -40,6 +40,35 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
+/** Mirrors the server's `MAX_WORKOUT_HOURS` session cap. */
+const MAX_WORKOUT_MS = 4 * 60 * 60 * 1000;
+
+/**
+ * Mirrors the server's stale-session sweep: an open session past the cap is
+ * closed at `check-in + cap`, so a forgotten checkout neither blocks the next
+ * scan nor reports a multi-day workout in the offline demo.
+ */
+function closeStaleSessions(userId?: string): void {
+  const now = Date.now();
+  for (const checkIn of mockCheckIns) {
+    if (checkIn.checkOutTime) continue;
+    if (userId && checkIn.userId !== userId) continue;
+    const start = new Date(checkIn.checkInTime).getTime();
+    if (now - start <= MAX_WORKOUT_MS) continue;
+    checkIn.checkOutTime = new Date(start + MAX_WORKOUT_MS).toISOString();
+    checkIn.durationMinutes = MAX_WORKOUT_MS / 60_000;
+  }
+}
+
+/**
+ * Mirrors the server's cap on an explicit checkout: closing a forgotten
+ * session hours later must report the same workout the sweep recorded.
+ */
+function cappedCheckout(checkIn: CheckIn, requested: Date): Date {
+  const cap = new Date(checkIn.checkInTime).getTime() + MAX_WORKOUT_MS;
+  return new Date(Math.min(requested.getTime(), cap));
+}
+
 /** Shared policy: min 8 characters, at least one letter and one digit. */
 const PASSWORD_POLICY = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 
@@ -827,6 +856,7 @@ export const mockService = {
   // === Check-ins ===
   async getCheckIns(userId?: string): Promise<PaginatedResponse<CheckIn>> {
     await sleep(DELAY);
+    closeStaleSessions(userId);
     let data = mockCheckIns;
     if (userId) data = data.filter((c) => c.userId === userId);
     return wrapList(data);
@@ -834,6 +864,7 @@ export const mockService = {
 
   async checkIn(data: { userId: string; branchId: string }): Promise<ApiResponse<CheckIn>> {
     await sleep(DELAY);
+    closeStaleSessions(data.userId);
     const checkIn: CheckIn = {
       id: generateId(), userId: data.userId, branchId: data.branchId,
       checkInTime: new Date().toISOString(), sessionDeducted: true,
@@ -846,7 +877,7 @@ export const mockService = {
   async checkOut(id: string): Promise<ApiResponse<CheckIn>> {
     await sleep(DELAY);
     const ci = findOrThrow(mockCheckIns, id, "CheckIn");
-    ci.checkOutTime = new Date().toISOString();
+    ci.checkOutTime = cappedCheckout(ci, new Date()).toISOString();
     const diff = new Date(ci.checkOutTime).getTime() - new Date(ci.checkInTime).getTime();
     ci.durationMinutes = Math.round(diff / 60000);
     return wrap(ci);
@@ -863,8 +894,9 @@ export const mockService = {
     if (ci.checkOutTime) throw new Error("این حضور قبلاً بسته شده است");
     const diff = new Date(checkOutTime).getTime() - new Date(ci.checkInTime).getTime();
     if (!Number.isFinite(diff) || diff < 0) throw new Error("زمان خروج باید بعد از زمان ورود باشد");
-    ci.checkOutTime = checkOutTime;
-    ci.durationMinutes = Math.round(diff / 60000);
+    const end = cappedCheckout(ci, new Date(checkOutTime));
+    ci.checkOutTime = end.toISOString();
+    ci.durationMinutes = Math.round((end.getTime() - new Date(ci.checkInTime).getTime()) / 60000);
     return wrap(ci);
   },
 
@@ -884,6 +916,7 @@ export const mockService = {
   async qrCheckIn(data: { code: string; branchId?: string }): Promise<ApiResponse<CheckIn>> {
     await sleep(DELAY);
     const member = findOrThrow(mockUsers, data.code, "User");
+    closeStaleSessions(member.id);
     const open = mockCheckIns.find((c) => c.userId === member.id && !c.checkOutTime);
     if (open) throw new Error("این عضو در حال حاضر داخل باشگاه است");
     const checkIn: CheckIn = {

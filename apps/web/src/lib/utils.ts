@@ -176,6 +176,29 @@ export function validateIranianNationalCode(code: string): boolean {
   return (remainder < 2 && remainder === check) || (remainder >= 2 && check === 11 - remainder);
 }
 
+/**
+ * Elapsed time between `start` and `now` as `HH:MM:SS`.
+ *
+ * Clamped at zero: a device clock a few seconds behind the server would
+ * otherwise render `-00:00:01` on a live workout timer.
+ */
+export function formatElapsedClock(start: string | Date, now: Date = new Date()): string {
+  const from = typeof start === "string" ? parseApiDate(start) : start;
+  const totalSeconds = Math.max(0, Math.floor((now.getTime() - from.getTime()) / 1000));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(totalSeconds / 3600))}:${pad(Math.floor((totalSeconds % 3600) / 60))}:${pad(totalSeconds % 60)}`;
+}
+
+/** Minutes of training as a readable Persian span: "۲ ساعت و ۱۵ دقیقه". */
+export function formatWorkoutMinutes(minutes: number): string {
+  const safe = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(safe / 60);
+  const rest = safe % 60;
+  if (hours > 0 && rest > 0) return `${formatPersianNumber(hours)} ساعت و ${formatPersianNumber(rest)} دقیقه`;
+  if (hours > 0) return `${formatPersianNumber(hours)} ساعت`;
+  return `${formatPersianNumber(rest)} دقیقه`;
+}
+
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

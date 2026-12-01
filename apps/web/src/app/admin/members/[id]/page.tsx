@@ -5,7 +5,7 @@ import { USER_STATUS } from "../../_components/admin-data";
 import { useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Phone, Mail, Calendar, Award, ChevronRight } from "lucide-react";
+import { Phone, Mail, Calendar, Award, CreditCard, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
@@ -113,6 +113,14 @@ export default function MemberProfilePage() {
         <InfoRow icon={<Mail className="h-4 w-4" strokeWidth={1.75} />} label="ایمیل" value={member.email} ltr />
         <InfoRow icon={<Award className="h-4 w-4" strokeWidth={1.75} />} label="طرح اشتراک" value={planName ?? "—"} />
         <InfoRow icon={<Calendar className="h-4 w-4" strokeWidth={1.75} />} label="عضویت از" value={membershipStart} />
+        {/* The amount actually charged for the term (after discount) — the plan
+            list shows the sticker price, so the profile is where staff check
+            what this member was billed. */}
+        <InfoRow
+          icon={<CreditCard className="h-4 w-4" strokeWidth={1.75} />}
+          label="مبلغ نهایی"
+          value={membership ? formatCurrency(membership.finalPrice) : "—"}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-3">

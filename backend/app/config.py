@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     # Environment toggle — controls seeding and error detail in responses
     ENVIRONMENT: str = "development"
 
+    # Longest plausible training session. A member who scans in and forgets to
+    # scan out otherwise stays "inside" forever: the next scan is refused as a
+    # double check-in and every open-session list shows them at the gym. Past
+    # this many hours an open session is closed automatically and its duration
+    # is capped at this value.
+    MAX_WORKOUT_HOURS: int = 4
+
     # Rate limiting (simple in-memory, per-minute)
     LOGIN_RATE_LIMIT: int = 5
     FRONTEND_URL: str = "http://localhost:3000"

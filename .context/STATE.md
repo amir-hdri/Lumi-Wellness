@@ -1,48 +1,38 @@
 <!--schema:2.0.0-->
 <!--agent:freebuff-->
-<!--timestamp:2026-12-01T16:35:00+03:30-->
+<!--timestamp:2026-12-01T21:15:00+03:30-->
 
 # 🎯 هدف جاری
-قابلیت «انتخاب شعبه» از کل رابط کاربری حذف شد و محصول به تک‌شعبه تبدیل شد (شعبهٔ باشگاه خودکار bind می‌شود)؛ سپس همهٔ پنل‌ها (مدیر/مربی/ورزشکار) روی بک‌اند و فرانت زنده و مرورگر واقعی راستی‌آزمایی شدند و یک باگ واقعی صفحه‌بندی که ردیف‌های انتهای لیست را گم می‌کرد پیدا و رفع شد.
+قابلیت «انتخاب شعبه» حذف و محصول تک‌شعبه شد (کامیت قبلی)؛ این نشست تغییرات نیمه‌کارهٔ نشست قبل (سقف جلسات فراموش‌شده، تایمر زندهٔ تمرین، مبلغ نهایی، متن پلن بدون سهمیه و رفع قفل‌شدن صفحه پس از Select) بازبینی، تکمیل و راستی‌آزمایی کرد و روی GitHub پوش شد.
 
 ## ✅ کارهای انجام‌شده
-- **حذف انتخاب شعبه از ۹ سطح:** `usePrimaryBranch()` در `hooks/use-api.ts` اضافه شد (اولین شعبه از `useBranches`) و همهٔ فرم‌ها از همان یک منبع می‌خوانند: فرم ثبت عضو مدیر (`admin/_components/NewUserForm.tsx`)، ویرایش حساب (`UserAdminSheets.tsx` — شعبه فقط‌خواندنی)، تخصیص/ویرایش اشتراک (`MembershipSheets.tsx`)، ثبت شاگرد مربی (`coach/athletes/new/page.tsx`)، ثبت‌نام (`auth/register/page.tsx`)، تکمیل پروفایل (`auth/onboarding/page.tsx`)، چک‌این ورزشکار (`athlete/checkin/page.tsx`)، و فیلترهای شعبه در `admin/notifications/page.tsx` و `admin/desk/page.tsx` (به‌کلی حذف شدند؛ `audienceLabel` تک‌آرگومانی شد).
-- **صفحهٔ تنظیمات (`admin/settings`) دست‌نخورده ماند:** آن صفحه «مدیریت» شعبه است (تغییر نام/افزودن/حذف)، نه «انتخاب» شعبه در جریان کار روزمره؛ حذف آن یعنی از دست دادن امکان نگهداری داده‌های شعبهٔ باشگاه.
-- **رفع رگرسیون ثبت‌نام مهمان:** صفحهٔ ثبت‌نام قبلاً با فراخوانی `/branches` برای کاربر مهمان `401` می‌گرفت و interceptor او را به `/auth/login` پرت می‌کرد (با stash همین فایل هم بازتولید شد ⇒ باگ قبلی، نه ناشی از این تغییر). اکنون صفحهٔ ثبت‌نام هیچ درخواست شعبه‌ای نمی‌فرستد، فرم بی‌فیلد شعبه رندر می‌شود و پس از ثبت‌نام، ورزشکارِ بدون شعبه به `/auth/onboarding` می‌رود؛ آنجا (که نشست دارد) `PUT /users/{id}` با `branchId` شعبهٔ باشگاه انجام می‌شود.
-- **رفع باگ صفحه‌بندی کلاینت (`remainingPages` در `lib/api-client.ts`):** درخواست‌های تکمیلی با «page=2 و page_size=100» ارسال می‌شد؛ صفحه‌ها نسبت به page size تفسیر می‌شوند، پس برای لیست ۱۱ ردیفی صفحهٔ ۲ خالی برمی‌گشت و ردیف یازدهم **بی‌صدا گم می‌شد** (نتیجه: پروفایل عضو تازه‌ساخته‌شده «طرح اشتراک —» و «جلسات ۰ / ۰» نشان می‌داد). حالا ردیف‌ها از صفحهٔ ۱ با اندازهٔ ۱۰۰ دوباره خوانده و تا رسیدن به `total` یا سقف ۲۰ درخواست ادامه می‌یابد.
-- **راستی‌آزمایی مرورگری (سرور و مرورگر واقعی):**
-  - همهٔ ۲۴ مسیر پنل‌ها `200` و بدون متن Error Boundary: `/admin{,/members,/coaches,/plans,/payments,/notifications,/desk,/settings}`, `/coach{,/athletes,/programs,/exercises,/templates,/messages}`, `/athlete{,/workouts,/goals,/checkin,/membership,/messages,/profile}`, `/auth/login`, `/auth/register`, `/health`.
-  - فرم مدیر: «آزمون۲ بدون‌شعبه» با پلن «نقره‌ای» → کاربر در شعبهٔ «Lumi Wellness» (`branch_id=89bb019d…`)، اشتراک `2026-12-01 → 2027-01-30`، ۲۰ جلسه، price 9,000,000 / discount 900,000 / final 8,100,000؛ خلاصهٔ فرم پیش از ثبت: «تاریخ پایان: ۱۰ بهمن ۱۴۰۵ · ۲۰ جلسه · ۸٬۱۰۰٬۰۰۰ ریال». پروفایل پس از رفع باگ صفحه‌بندی: «طرح اشتراک نقره‌ای، جلسات ۰ / ۲۰».
-  - فرم مربی: «شاگرد تک‌شعبه» با پلن «طلایی» → شعبهٔ Lumi Wellness، `2026-12-01 → 2027-03-01`، نامحدود، 15,000,000 − 2,250,000 = 12,750,000؛ توست «شاگرد و اشتراک تازه ثبت شد».
-  - ثبت‌نام مهمان (تب incognito): فرم بدون هیچ فیلد شعبه → `/auth/onboarding` → «اطلاعات با موفقیت ذخیره شد» → `/athlete`؛ در DB ورزشکار `e2e-signup-1202@lumi.ir` با شعبهٔ «Lumi Wellness».
-  - چک‌این ورزشکار: کارت عضویت نام «Lumi Wellness» را نشان می‌دهد، بدون هیچ انتخاب‌گر شعبه؛ «ثبت ورود» → توست «ورود شما با موفقیت ثبت شد» و در DB ردیف `checkins` با `branch_id` شعبه و `check_out_time` پس از «پایان جلسه».
-  - `/admin/notifications` و `/admin/desk`: هیچ combobox/فیلتر شعبه‌ای ندارند.
-- **بررسی‌ها:** `vitest` → ۳۵ فایل، **۲۷۸ تست** سبز؛ `tsc --noEmit` و `eslint --max-warnings=0` با کد خروجی ۰؛ `pytest tests -q` → **۲۲۹ passed, 4 xfailed**.
+- **بازبینی تغییرات نشست قبل:** همهٔ دیف‌های کار-در-پیشرفت (سقف `MAX_WORKOUT_HOURS` در بک‌اند، تایمر زندهٔ `admin/desk` و `athlete/checkin`، مبلغ نهایی در پروفایل مدیر، متن «این پلن سهمیه جلسه ندارد» در `/athlete/membership`، انیمیشن خروج `SelectContent`) خوانده شد؛ `tsc --noEmit`، `eslint --max-warnings=0` و `vitest` (۳۵ فایل، ۲۸۵ تست) سبز بودند.
+- **تکمیل ۱ — سقف جلسه روی خروج صریح هم اعمال شد:** سقف فقط در sweep اعمال می‌شد؛ یک عضو که بعد از ۷ ساعت با دست/کارت باز می‌گشت `durationMinutes = 420` می‌گرف، در حالی که همان جلسه اگر sweep می‌بست ۲۴۰ ثبت می‌کرد. `_capped_checkout()` در `backend/app/routers/checkins.py` اضافه شد و در هر دو نقطهٔ خروج (`POST /check-ins/check-out` و `PUT /check-ins/{id}/checkout`) خروج به `check_in + MAX_WORKOUT_HOURS` محدود شد. آینهٔ همین رفتار (`cappedCheckout`) در `lib/mock-service.ts` (`checkOut` و `checkOutAt`) اضافه شد. دو تست جدید در `backend/tests/test_checkin_workflow.py`.
+- **تکمیل ۲ — رفع باقی‌ماندهٔ «زمان‌های naive UTC به‌جای محلی» در صفحه‌های حضور:** همان باگی که در `athlete/checkin` رفع شده بود، در ۴ جای دیگر باقی بود: `isToday` در `admin/desk` و `admin/checkins` (جلسهٔ ساعت ۰۰:۳۰ محلی به دیروزِ UTC می‌افتاد و از «حاضرین امروز» حذف می‌شد)، مرتب‌سازی همان لیست‌ها، ساعت‌های جدول `athlete/history/page.tsx` و `formatClock` در `athlete/history/HistoryDetails.tsx`. همه به `parseApiDate` منتقل شدند.
+- **بررسی‌ها:** `backend` → **۲۳۶ passed, 4 xfailed** (۷ تست جدید workflow شامل دو تست سقف خروج صریح)؛ `vitest` → ۳۵ فایل، **۲۸۵ تست** سبز؛ `tsc --noEmit` و `eslint --max-warnings=0` با کد خروج ۰.
+- **راستی‌آزمایی مرورگری این نشست انجام نشد** (فقط تست‌های خودکار؛ مرورگر زنده در نشست قبلی بود) — در «نکات حساس» ثبت شد.
 
 ## 📁 فایل‌های تغییریافته
-- `apps/web/src/hooks/use-api.ts` (هوک `usePrimaryBranch`)
-- `apps/web/src/app/admin/_components/{NewUserForm,UserAdminSheets,MembershipSheets}.tsx`
-- `apps/web/src/app/admin/{notifications/page.tsx,desk/page.tsx}`
-- `apps/web/src/app/auth/{register/page.tsx,onboarding/page.tsx}`
-- `apps/web/src/app/coach/athletes/new/page.tsx`، `apps/web/src/app/athlete/checkin/page.tsx`
-- `apps/web/src/lib/membership-draft.ts` (متن خطای شعبه)
-- `apps/web/src/lib/api-client.ts` + `apps/web/src/lib/api-client.test.ts` (رفع صفحه‌بندی و تست رگرسیون)
-- `apps/web/src/app/creation-flows.test.tsx` (mock جدید + تست «هیچ کنترل شعبه‌ای نیست»)
+- `backend/app/config.py` (`MAX_WORKOUT_HOURS=4`)، `backend/app/routers/checkins.py` (`close_stale_sessions` + `_capped_checkout`)
+- `backend/tests/test_checkin_workflow.py` (جدید)، `backend/tests/test_attendance_timezones.py`، `backend/tests/conftest.py` (فیکسچر `max_workout_hours`)
+- `apps/web/src/components/ui/Select.tsx` (انیمیشن خروج)
+- `apps/web/src/lib/utils.ts` + `utils.test.ts` (`formatElapsedClock`، `formatWorkoutMinutes`)
+- `apps/web/src/lib/mock-service.ts` (سweep + سقف خروج)
+- `apps/web/src/app/admin/desk/page.tsx`، `apps/web/src/app/admin/checkins/page.tsx`، `apps/web/src/app/admin/members/[id]/page.tsx`
+- `apps/web/src/app/athlete/checkin/page.tsx`، `apps/web/src/app/athlete/membership/page.tsx`، `apps/web/src/app/athlete/history/page.tsx`، `apps/web/src/app/athlete/history/HistoryDetails.tsx`
 - `.context/STATE.md`، `.context/SESSION_LOG.md`
 
 ## 🎯 تسک دقیق بعدی
-۱) **باگ از پیش موجود (بازتولید‌شده، رفع‌نشده):** پس از انتخاب یک گزینه در `Select` (همهٔ Selectهای Radix)، محتوای popup با `data-state="closed"` در DOM می‌ماند و `document.body.style.pointerEvents` روی `none` قفل می‌شود؛ یعنی صفحه بعد از انتخاب پلن کلیک‌ناپذیر است (با کلیک ماوس و با کیبورد هر دو). با stash کردن تغییرات همین نشست هم عیناً بازتولید شد ⇒ رگرسیون این تغییر نیست و به `components/ui/Select.tsx` (نبود انیمیشن خروج/Presence) مربوط است. ۲) بازسازی `graphify-out` روی کامیت جدید. ۳) نمایش «مبلغ نهایی» در پروفایل مدیر. ۴) متن «این پلن سهمیه جلسه ندارد» به‌جای «۰ از ۰ جلسه» در `/athlete/membership`. ۵) باقی‌مانده‌های P2 قبلی (CSP با nonce، حذف `lazy="selectin"`، observability، حذف `zustand`).
+۱) راستی‌آزمایی مرورگری سقف جلسه و تایمر زنده (چک‌این → ۴ ساعت → ورود بعدی بدون خطا؛ تایمر `admin/desk` هر ثانیه). ۲) گروه‌بندی روزِ تقویم (`calendar-utils.ts` و `capsule-chart-data.ts` هنوز `new Date(checkInTime)` می‌خوانند؛ جلسهٔ ۰۰:۳۰ محلی روی روز قبل می‌افتد). ۳) باقی‌مانده‌های P2: CSP با nonce، حذف `lazy="selectin"`، observability، حذف `zustand`. ۴) ۲۹ آسیب‌پذیری وابستگی گزارش‌شدهٔ GitHub (۳ critical).
 
 ## 🧠 تصمیمات فنی و چرایی
-- **مدل داده و API دست‌نخورده ماند** (`branchId` روی users/plans/memberships/checkins). حذف فقط در لایهٔ UI انجام شد و یک شعبه خودکار bind می‌شود؛ بنابراین داده‌های موجود، گزارش‌های شعبه‌محور و محدودسازی مربی/شعبه در بک‌اند بدون مهاجرت معتبر می‌مانند.
-- **هوک مشترک `usePrimaryBranch`:** قبلاً هر فرم خودش `useBranches` را صدا می‌زد و «شعبهٔ اول» را جداگانه محاسبه می‌کرد؛ یک منبع واحد از واگرایی جلوگیری می‌کند.
-- **ثبت‌نام مهمان بدون درخواست شعبه:** `/branches` نیازمند نشست است؛ هر فراخوانی از صفحهٔ عمومی ۴۰۱ می‌دهد و interceptor کاربر را به login می‌فرستد. تغییر پیشنهادی در بک‌اند (پیش‌فرض گرفتن شعبهٔ اول در `register`) **برگردانده شد** چون تست `test_coach_dashboard_scoped_to_branch` صریحاً به قاعدهٔ «ورزشکار ثبت‌نامی بدون شعبه است» تکیه دارد و گسترهٔ این درخواست نبود؛ راه‌حل در لایهٔ UI و با استفاده از صفحهٔ onboarding موجود انجام شد.
-- **`remainingPages` از صفحهٔ ۱ دوباره می‌خواند:** شمارهٔ صفحه نسبت به اندازهٔ صفحه معنا دارد، پس ادامه دادن از «صفحهٔ ۲» با اندازهٔ ۱۰۰ به بعد از انتهای لیست می‌افتد. تکرار ردیف‌های صفحهٔ ۱ با اندازهٔ بزرگ‌تر هم بی‌خطر است (همان مجموعه) و هم سقف ۲۰ درخواست را حفظ می‌کند.
-- **به‌روزرسانی assert تعداد فراخوانی در تست‌های `api-client.test.ts`:** با الگوریتم اصلاح‌شده تعداد درخواست‌ها به‌اندازهٔ یک صفحه تغییر کرد؛ assertهای «کامل بودن ردیف‌ها» و «حفظ فیلترها» تضعیف نشدند و تست رگرسیون جدید («ردیف یازدهم گم نشود») اضافه شد.
+- **سقف روی خروج صریح:** بدون این، «سقف جلسه» بسته به مسیر بستن، دو مدت متفاوت برای یک رکورد ثبت می‌کرد؛ sweep و خروج دستی حالا هر دو روی `check_in + cap` همگرا می‌شوند.
+- **`parseApiDate` در فیلتر/مرتب‌سازی روز:** بک‌اند UTC-naive ذخیره می‌کند؛ خواندن به‌عنوان محلی، جلسات ابتدای روز محلی را به دیروز می‌برد و در صفحه‌های «حضور امروز» گم می‌کرد. فقط نمایش‌ها اصلاح شد؛ مدل داده و API دست‌نخورده ماند.
+- **قفل همگام‌سازی:** نشست قبلی («buffy») قفل `.context/LOCK` را رها نکرده بود؛ قفل کهنه با `start freebuff` بازتملک شد.
+- **`graphify-out/*` و `.serena/*` و `next-env.d.ts` همچنان خارج از کامیت** (طبق تصمیم نشست‌های قبلی).
 
 ## ⚠️ نکات حساس و موانع
-- سرویس‌های آزمون بالا هستند: بک‌اند روی `127.0.0.1:8000` (فرزند PID `79926`؛ والد `79909` بسته شد ولی uvicorn بدون `--reload` همان کد قبلی را سرو می‌کند و کد بک‌اند در این نشست نهایی تغییر نکرد) و فرانت روی `127.0.0.1:3000` (PID `82681`، با `.next` تازه و `.env.local`).
-- دادهٔ آزمون در `/tmp/lumi_e2e/app.db` است (کاربران `e2e-nobranch-1201@lumi.ir`, `e2e-coachathlete-1201@lumi.ir`, `e2e-signup-1202@lumi.ir`، رمز `Test1234`). دیتابیس واقعی `backend/gymapp.db` دست‌نخورده است.
-- `graphify-out/*`، `.serena/*` و `apps/web/next-env.d.ts` (که `next dev` بازنویسی می‌کند) عمداً خارج از کامیت‌ها هستند؛ تصاویر `.context/*.png` هم کامیت نمی‌شوند.
-- کلیک‌های خودکار روی submit در این محیط گاهی به handler نمی‌رسند؛ ثبت فرم‌ها با `form.requestSubmit()` انجام شد که همان `onSubmit` واقعی React را اجرا می‌کند (شواهد DB/توست تأییدشده است).
+- راستی‌آزمایی مرورگری این نشست انجام نشد؛ اعتبارسنجی با تست‌های خودکار (بک‌اند/فرانت) و بازخوانی دقیق کد انجام شده است.
+- سرویس‌های زنده از نشست قبلی ممکن است هنوز بالا باشند (بک‌اند `127.0.0.1:8000`، فرانت `127.0.0.1:3000`)؛ کد بک‌اند این نشست تغییر کرده و سروِسuvicorn بدون reload قدیمی است — برای تست مرورگری باید ری‌استارت شود.
+- دیتابیس آزمون `/tmp/lumi_e2e/app.db`؛ `backend/gymapp.db` دست‌نخورده. تصاویر `.context/*.png` کامیت نمی‌شوند.
 - GitHub پس از پوش قبلی ۲۹ آسیب‌پذیری وابستگی (۳ critical) گزارش کرده که رسیدگی‌نشده باقی است.

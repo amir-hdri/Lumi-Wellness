@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/Table";
-import { formatDate, formatCurrency, formatPersianNumber } from "@/lib/utils";
+import { formatDate, formatCurrency, formatPersianNumber, parseApiDate } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCheckIns, usePayments, useTrainingPrograms } from "@/hooks/use-api";
 import { Loading, ErrorDisplay, EmptyState } from "@/components/ui/DataState";
@@ -23,7 +23,9 @@ import { SessionDurationChart } from "@/components/analytics/Charts";
 import { paymentMethodLabels, paymentStatusConfig } from "../payment-meta";
 
 function formatClock(value: string) {
-  return new Date(value).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+  // Naive UTC from the API; `new Date()` would print the UTC wall clock as if
+  // it were local time.
+  return parseApiDate(value).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
 }
 
 function formatDuration(minutes?: number) {

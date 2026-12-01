@@ -19,7 +19,7 @@ import {
   useUsers,
   useVoidCheckIn,
 } from "@/hooks/use-api";
-import { formatDateTime, formatPersianNumber } from "@/lib/utils";
+import { formatDateTime, formatPersianNumber, parseApiDate } from "@/lib/utils";
 import type { CheckIn, User } from "@/lib/types";
 import { fullName } from "../_components/admin-data";
 import { ConfirmDialog } from "../_components/ConfirmDialog";
@@ -36,7 +36,10 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 ];
 
 function isToday(iso: string): boolean {
-  const date = new Date(iso);
+  // API datetimes are naive UTC; read as local time, a session started in the
+  // first hours of the local day lands on yesterday and vanishes from today's
+  // attendance list.
+  const date = parseApiDate(iso);
   const now = new Date();
   return (
     date.getFullYear() === now.getFullYear() &&
@@ -108,7 +111,7 @@ export default function CheckInsPage() {
           c.userId.toLowerCase().includes(needle)
         );
       })
-      .sort((a, b) => +new Date(b.checkInTime) - +new Date(a.checkInTime));
+      .sort((a, b) => +parseApiDate(b.checkInTime) - +parseApiDate(a.checkInTime));
   }, [checkIns.data, search, status, byId]);
 
   const pagination = usePagination(rows.length);

@@ -119,6 +119,10 @@ export default function MembershipPage() {
   const remaining = membership.sessionsRemaining;
   const progress = calculateProgress(membership.sessionsUsed, membership.sessionsTotal);
   const isActive = membership.status === "active";
+  // A days-only plan (e.g. a monthly pass) has no session allowance at all.
+  // "۰ از ۰ جلسه" reads like an exhausted quota, which is the opposite of the
+  // truth, so those plans get an explanatory line instead of counters.
+  const hasSessionQuota = membership.sessionsTotal > 0;
 
   const selectedPlan =
     plans.find((p) => p.id === selectedPlanId) ||
@@ -160,21 +164,29 @@ export default function MembershipPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
-          <span className="text-xs text-muted-foreground">جلسات استفاده شده</span>
-          <span className="font-sans text-sm font-medium tabular-nums text-foreground">
-            {formatPersianNumber(membership.sessionsUsed)} / {formatPersianNumber(membership.sessionsTotal)}
-          </span>
-        </div>
-        <Progress
-          value={progress}
-          className="mt-3 bg-border"
-          indicatorClassName="bg-none bg-blush-solid shadow-none"
-        />
-        <p className="mt-3 text-center font-sans text-2xl font-normal tabular-nums text-blush">
-          {formatPersianNumber(remaining)}
-          <span className="ms-2 text-xs font-normal text-muted-foreground">جلسه باقی‌مانده</span>
-        </p>
+        {hasSessionQuota ? (
+          <>
+            <div className="mt-5 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
+              <span className="text-xs text-muted-foreground">جلسات استفاده شده</span>
+              <span className="font-sans text-sm font-medium tabular-nums text-foreground">
+                {formatPersianNumber(membership.sessionsUsed)} / {formatPersianNumber(membership.sessionsTotal)}
+              </span>
+            </div>
+            <Progress
+              value={progress}
+              className="mt-3 bg-border"
+              indicatorClassName="bg-none bg-blush-solid shadow-none"
+            />
+            <p className="mt-3 text-center font-sans text-2xl font-normal tabular-nums text-blush">
+              {formatPersianNumber(remaining)}
+              <span className="ms-2 text-xs font-normal text-muted-foreground">جلسه باقی‌مانده</span>
+            </p>
+          </>
+        ) : (
+          <p className="mt-5 rounded-xl border border-border bg-card px-4 py-3 text-center text-xs leading-relaxed text-muted-foreground">
+            این پلن سهمیه جلسه ندارد؛ استفاده از باشگاه در بازهٔ اعتبار اشتراک آزاد است.
+          </p>
+        )}
       </TwilightCard>
 
       {/* Stat cards */}
@@ -184,10 +196,16 @@ export default function MembershipPage() {
             <MicroLabelFa>جلسات باقی‌مانده</MicroLabelFa>
             <Award className="h-4 w-4 text-primary" strokeWidth={1.75} />
           </div>
-          <p className="mt-3 font-sans text-2xl font-normal tabular-nums text-foreground">
-            {formatPersianNumber(remaining)}
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">از {formatPersianNumber(membership.sessionsTotal)} جلسه</p>
+          {hasSessionQuota ? (
+            <>
+              <p className="mt-3 font-sans text-2xl font-normal tabular-nums text-foreground">
+                {formatPersianNumber(remaining)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">از {formatPersianNumber(membership.sessionsTotal)} جلسه</p>
+            </>
+          ) : (
+            <p className="mt-3 text-xs leading-6 text-muted-foreground">این پلن سهمیه جلسه ندارد</p>
+          )}
         </div>
         <div className="rounded-2xl border border-border bg-card p-4">
           <div className="flex items-center justify-between">

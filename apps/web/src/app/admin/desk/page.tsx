@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CircleCheck, CreditCard, ListChecks, LogOut, ScanLine } from "lucide-react";
 import { toast } from "sonner";
@@ -18,14 +18,17 @@ import {
   useUser,
   useUsers,
 } from "@/hooks/use-api";
-import { formatDateTime, formatPersianNumber } from "@/lib/utils";
+import { formatDateTime, formatElapsedClock, formatPersianNumber, parseApiDate } from "@/lib/utils";
 import type { CheckIn, User } from "@/lib/types";
 import { fullName } from "../_components/admin-data";
 import { PageHeader } from "../_components/PageHeader";
 import { Panel } from "../_components/Panel";
 
 function isToday(iso: string): boolean {
-  const date = new Date(iso);
+  // API datetimes are naive UTC. Read as local time, the first hours of the
+  // local day fall on yesterday's date in UTC and silently drop out of the
+  // "present today" count.
+  const date = parseApiDate(iso);
   const now = new Date();
   return (
     date.getFullYear() === now.getFullYear() &&
@@ -49,6 +52,13 @@ export default function DeskPage() {
   const [codeError, setCodeError] = useState<string | null>(null);
   const [lastCode, setLastCode] = useState<string | null>(null);
   const [lastAt, setLastAt] = useState<string | null>(null);
+  // Ticks the "time inside" column; without it the desk only learns a session's
+  // length when it is closed.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const checkIns = useCheckIns();
   const users = useUsers();
@@ -75,7 +85,7 @@ export default function DeskPage() {
   const openSessions = useMemo(() => {
     // Single-branch product: every open session in the list belongs to this gym.
     const rows = (checkIns.data?.data ?? []).filter((c) => !c.checkOutTime);
-    return [...rows].sort((a, b) => +new Date(b.checkInTime) - +new Date(a.checkInTime));
+    return [...rows].sort((a, b) => +parseApiDate(b.checkInTime) - +parseApiDate(a.checkInTime));
   }, [checkIns.data]);
 
   const todayCount = useMemo(
@@ -236,6 +246,9 @@ export default function DeskPage() {
                     </p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       ورود {formatDateTime(session.checkInTime)} · {branchName(session.branchId)}
+                    </p>
+                    <p dir="ltr" className="mt-1 text-xs tabular-nums text-primary">
+                      {formatPersianNumber(formatElapsedClock(session.checkInTime, now))}
                     </p>
                   </div>
                   <Button

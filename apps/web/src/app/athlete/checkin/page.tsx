@@ -3,7 +3,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useState, useEffect, useMemo } from "react";
 import { LogIn, LogOut, Timer } from "lucide-react";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatElapsedClock, formatPersianNumber, formatWorkoutMinutes, parseApiDate } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCheckIns, useCheckIn, useCheckOut, useCheckOutAt, useBranches } from "@/hooks/use-api";
 import { toast } from "sonner";
@@ -47,12 +47,30 @@ export default function CheckinPage() {
     [recentCheckins]
   );
   const checkedIn = !!openCheckin;
+  // API datetimes are naive UTC strings; `new Date()` would read them as local
+  // time and shift the entry by the device's offset.
   const checkinTime = openCheckin
-    ? new Date(openCheckin.checkInTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })
+    ? parseApiDate(openCheckin.checkInTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })
     : null;
   const statusMessage = checkedIn
     ? `جلسه از ساعت ${checkinTime} در حال انجام است`
     : "جلسه بازی وجود ندارد — آماده ثبت ورود";
+
+  // Live workout clock: the running session's elapsed time, and today's total
+  // (closed sessions plus the one in progress). Both tick once a second with
+  // `currentTime`, so the timer moves on its own instead of only after a
+  // refetch.
+  const elapsed = openCheckin ? formatElapsedClock(openCheckin.checkInTime, currentTime) : null;
+  const todayMinutes = useMemo(
+    () =>
+      recentCheckins.reduce((total, checkin) => {
+        const start = parseApiDate(checkin.checkInTime);
+        if (start.toDateString() !== currentTime.toDateString()) return total;
+        const end = checkin.checkOutTime ? parseApiDate(checkin.checkOutTime) : currentTime;
+        return total + Math.max(0, (end.getTime() - start.getTime()) / 60_000);
+      }, 0),
+    [recentCheckins, currentTime]
+  );
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -64,7 +82,6 @@ export default function CheckinPage() {
   const effectiveBranchName = branches.find((b) => b.id === effectiveBranchId)?.name || user?.branchName || "";
 
   const todayPersian = formatDate(new Date(), { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-  const timeStr = currentTime.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const fullName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
 
   const handleCheckin = () => {
@@ -109,7 +126,7 @@ export default function CheckinPage() {
       setCorrectionError("زمان واردشده معتبر نیست");
       return;
     }
-    if (picked.getTime() <= new Date(openCheckin.checkInTime).getTime()) {
+    if (picked.getTime() <= parseApiDate(openCheckin.checkInTime).getTime()) {
       setCorrectionError("ساعت پایان باید بعد از ساعت ورود باشد");
       return;
     }
@@ -199,13 +216,22 @@ export default function CheckinPage() {
             <Timer className="h-5 w-5" strokeWidth={1.75} />
           </div>
           <div>
-            <span className="text-xs font-semibold text-foreground">مدت زمان حضور امروز</span>
+            <span className="text-xs font-semibold text-foreground">
+              {checkedIn ? "مدت این جلسه" : "جمع حضور امروز"}
+            </span>
             <p className="text-[10px] text-muted-foreground">
-              {checkedIn && checkinTime ? `زمان ورود: ${checkinTime}` : todayPersian}
+              {checkedIn && checkinTime ? `ورود: ${checkinTime}` : todayPersian}
             </p>
           </div>
         </div>
-        <span className="font-sans text-xl font-bold tabular-nums text-blush">{timeStr}</span>
+        <span
+          dir="ltr"
+          role="timer"
+          aria-label={checkedIn ? "مدت جلسهٔ در حال انجام" : "جمع حضور امروز"}
+          className="font-sans text-xl font-bold tabular-nums text-blush"
+        >
+          {checkedIn && elapsed ? formatPersianNumber(elapsed) : formatWorkoutMinutes(todayMinutes)}
+        </span>
       </TwilightCard>
 
       {/* Checkout-time correction for the open session */}
@@ -223,7 +249,7 @@ export default function CheckinPage() {
                 type="datetime-local"
                 label="ساعت پایان"
                 value={correctionTime}
-                min={toLocalInputValue(new Date(openCheckin.checkInTime))}
+                min={toLocalInputValue(parseApiDate(openCheckin.checkInTime))}
                 max={toLocalInputValue(new Date())}
                 onChange={(e) => {
                   setCorrectionTime(e.target.value);
@@ -266,9 +292,9 @@ export default function CheckinPage() {
                   {recentCheckins.map((checkin) => (
                     <tr key={checkin.id} className="border-t border-border transition-colors hover:bg-secondary">
                       <td className="whitespace-nowrap py-2.5 pr-4 text-foreground">{formatDate(checkin.checkInTime)}</td>
-                      <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{new Date(checkin.checkInTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })}</td>
-                      <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{checkin.checkOutTime ? new Date(checkin.checkOutTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) : "---"}</td>
-                      <td className="whitespace-nowrap py-2.5 pl-4 tabular-nums text-muted-foreground">{checkin.durationMinutes ? `${Math.floor(checkin.durationMinutes / 60)}:${String(checkin.durationMinutes % 60).padStart(2, "0")}` : "---"}</td>
+                      <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{parseApiDate(checkin.checkInTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })}</td>
+                      <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{checkin.checkOutTime ? parseApiDate(checkin.checkOutTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) : "---"}</td>
+                      <td className="whitespace-nowrap py-2.5 pl-4 tabular-nums text-muted-foreground">{checkin.durationMinutes != null ? `${Math.floor(checkin.durationMinutes / 60)}:${String(checkin.durationMinutes % 60).padStart(2, "0")}` : "---"}</td>
                     </tr>
                   ))}
                 </tbody>

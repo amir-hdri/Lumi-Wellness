@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -30,7 +30,7 @@ def test_attendance_offsets_are_converted_to_utc_before_storage(client, seeded, 
     assert closed.json()["data"]["durationMinutes"] == 90
 
 
-def test_checkout_compares_instants_instead_of_local_wall_times(client, seeded, member):
+def test_checkout_compares_instants_instead_of_local_wall_times(client, seeded, member, max_workout_hours):
     opened = client.post(f"{API}/check-ins", headers=seeded["admin_h"], json={
         **member, "checkInTime": "2026-10-31T10:00:00Z",
     }).json()["data"]
@@ -39,7 +39,11 @@ def test_checkout_compares_instants_instead_of_local_wall_times(client, seeded, 
     })
     assert response.status_code == 400
     rows = client.get(f"{API}/check-ins", headers=seeded["admin_h"], params={"userId": member["userId"]}).json()["data"]
-    assert rows[0]["checkOutTime"] is None
+    # The refused checkout must not be stored. This fixture's session is a month
+    # old, so the stale-session sweep closes it at check-in + MAX_WORKOUT_HOURS —
+    # never at the rejected 08:30Z instant.
+    closed_at = datetime.fromisoformat(rows[0]["checkOutTime"]).replace(tzinfo=None)
+    assert closed_at == datetime(2026, 10, 31, 10, 0) + timedelta(hours=max_workout_hours)
 
 
 def test_naive_attendance_times_keep_the_existing_utc_contract(client, seeded, member):

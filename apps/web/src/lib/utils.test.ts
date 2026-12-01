@@ -5,7 +5,9 @@ import {
   calculateProgress,
   cn,
   formatCurrency,
+  formatElapsedClock,
   formatPersianNumber,
+  formatWorkoutMinutes,
   formatRelativeTime,
   generateAvatarColor,
   getDayName,
@@ -306,6 +308,41 @@ describe("retry", () => {
     await assertion;
 
     expect(fn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("formatElapsedClock", () => {
+  it("renders hh:mm:ss since the start", () => {
+    expect(formatElapsedClock("2026-10-02T10:00:00Z", new Date("2026-10-02T11:05:09Z"))).toBe("01:05:09");
+  });
+
+  it("treats a naive API time as the UTC instant", () => {
+    // The backend stores naive UTC; reading it as local time would shift the
+    // workout timer by the device's offset.
+    expect(formatElapsedClock("2026-10-02T10:00:00", new Date("2026-10-02T10:00:30Z"))).toBe("00:00:30");
+  });
+
+  it("clamps a device clock that is behind the server at zero", () => {
+    expect(formatElapsedClock("2026-10-02T10:00:05Z", new Date("2026-10-02T10:00:00Z"))).toBe("00:00:00");
+  });
+});
+
+describe("formatWorkoutMinutes", () => {
+  it("renders minutes only", () => {
+    expect(formatWorkoutMinutes(45)).toBe("۴۵ دقیقه");
+  });
+
+  it("renders hours and minutes", () => {
+    expect(formatWorkoutMinutes(135)).toBe("۲ ساعت و ۱۵ دقیقه");
+  });
+
+  it("renders whole hours without a zero-minute tail", () => {
+    expect(formatWorkoutMinutes(120)).toBe("۲ ساعت");
+  });
+
+  it("rounds and clamps negative input", () => {
+    expect(formatWorkoutMinutes(-5)).toBe("۰ دقیقه");
+    expect(formatWorkoutMinutes(59.6)).toBe("۱ ساعت");
   });
 });
 

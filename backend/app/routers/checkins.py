@@ -1,15 +1,61 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_roles
+from app.config import settings
 from app.database import get_db
 from app.models import Branch, CheckIn, TrainingProgram, User
 from app.responses import error_response, paginated_response, success_response
 from app.schemas import CheckInCreate, CheckInResponse, CheckOutRequest, CheckOutUpdate, QRCheckInRequest, QRCheckInResponse
 
 router = APIRouter(prefix="/api/v1/check-ins", tags=["Check-Ins"])
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def close_stale_sessions(db: Session, now: datetime | None = None, user_id: str | None = None) -> int:
+    """Close sessions left open past `MAX_WORKOUT_HOURS`.
+
+    Scanning in is the only way a session starts, and nothing used to end one
+    except an explicit checkout. A member who walked out without scanning (or
+    whose phone died) stayed "inside" for good: the next QR scan was refused as
+    a double check-in, the desk listed them as present for days, and any
+    checkout eventually stamped a multi-day duration. Past the configured cap
+    the session is closed at `check_in + cap` instead, which is the capped
+    attendance rather than an invented one.
+
+    Returns the number of sessions closed, so callers can report it.
+    """
+    now = now or _utcnow()
+    cutoff = now - timedelta(hours=settings.MAX_WORKOUT_HOURS)
+    query = db.query(CheckIn).filter(
+        CheckIn.check_out_time.is_(None),
+        CheckIn.check_in_time < cutoff,
+    )
+    if user_id:
+        query = query.filter(CheckIn.user_id == user_id)
+    stale = query.all()
+    for checkin in stale:
+        checkin.check_out_time = checkin.check_in_time + timedelta(hours=settings.MAX_WORKOUT_HOURS)
+    if stale:
+        db.commit()
+    return len(stale)
+
+
+def _capped_checkout(checkin: CheckIn, requested: datetime) -> datetime:
+    """Close a session no later than `check_in + MAX_WORKOUT_HOURS`.
+
+    The sweep closes a forgotten session at the cap, so a checkout given later
+    has to land on that same instant. Otherwise one session would record four
+    hours when the sweep closed it and twelve when a receptionist closed it by
+    hand — the same record reporting two different workouts.
+    """
+    cap = checkin.check_in_time + timedelta(hours=settings.MAX_WORKOUT_HOURS)
+    return min(requested, cap)
 
 
 @router.get("")
@@ -31,6 +77,11 @@ def list_checkins(
         return error_response("Insufficient permissions", 403)
     if current_user.role not in {"admin", "coach", "receptionist"}:
         user_id = user_id or current_user.id
+
+    # Housekeeping before reading: a forgotten checkout must not be served as a
+    # session that is still running (it would show the member at the gym for
+    # days and keep the athlete's own screen stuck in "checked in").
+    close_stale_sessions(db, user_id=user_id)
 
     query = db.query(CheckIn)
     # A coach's visibility stops at the athletes they actually coach (plus their
@@ -94,6 +145,9 @@ def check_in(
     # Athletes can only check themselves in
     if current_user.role == "athlete" and req.user_id != current_user.id:
         return error_response("Insufficient permissions", 403)
+    # A session left open past the cap is closed first, so yesterday's forgotten
+    # checkout does not block today's entry.
+    close_stale_sessions(db, user_id=req.user_id)
     # Prevent double check-in (open session exists)
     open_session = (
         db.query(CheckIn)
@@ -130,7 +184,7 @@ def check_out_post(
     # Athletes can only check out their own sessions
     if current_user.role == "athlete" and checkin.user_id != current_user.id:
         return error_response("Insufficient permissions", 403)
-    checkin.check_out_time = datetime.now(timezone.utc).replace(tzinfo=None)
+    checkin.check_out_time = _capped_checkout(checkin, _utcnow())
     db.commit()
     db.refresh(checkin)
     d = CheckInResponse.model_validate(checkin).model_dump(by_alias=True)
@@ -157,7 +211,7 @@ def check_out(
     in_time = checkin.check_in_time.replace(tzinfo=None) if checkin.check_in_time.tzinfo else checkin.check_in_time
     if out_time <= in_time:
         return error_response("Check-out time must be after check-in time", 400)
-    checkin.check_out_time = req.check_out_time
+    checkin.check_out_time = _capped_checkout(checkin, out_time)
     db.commit()
     db.refresh(checkin)
 
@@ -202,6 +256,10 @@ def qr_check_in(
     branch_id = current_user.branch_id
     if not branch_id:
         return error_response("Staff member has no assigned branch", 400)
+
+    # Close a session the member forgot to end before deciding this scan is a
+    # duplicate — otherwise the very first scan of a new day is refused.
+    close_stale_sessions(db, user_id=member.id)
 
     # Prevent double check-in for member
     open_session = (

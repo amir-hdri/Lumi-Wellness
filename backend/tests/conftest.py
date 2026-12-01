@@ -37,6 +37,20 @@ def client(tmp_path_factory):
         yield c
 
 
+@pytest.fixture(scope="session")
+def max_workout_hours(client) -> int:
+    """The server's session cap, read *after* the test environment is set.
+
+    Test modules must not import `app.config` at collection time: `Settings()`
+    is built once on import, so a module-level import would freeze the default
+    production database URL before this `client` fixture overrides it — and the
+    suite would then run against the real `backend/gymapp.db`.
+    """
+    from app.config import settings
+
+    return settings.MAX_WORKOUT_HOURS
+
+
 def _login(client, email: str, password: str) -> dict:
     r = client.post("/api/v1/auth/login", json={"email": email, "password": password})
     assert r.status_code == 200, f"login failed for {email}: {r.status_code} {r.text}"

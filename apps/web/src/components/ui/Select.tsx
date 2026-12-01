@@ -39,7 +39,14 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-xl animate-in fade-in-80 zoom-in-95",
+        // The exit animation is not decorative: Radix's Presence waits for an
+        // animation on the closing element. With only an enter animation (which
+        // has already finished) it never unmounts the content, `data-state`
+        // stays "closed" and the body's `pointer-events: none` lock — applied
+        // while the menu was open — is never released, so the whole page stops
+        // responding to clicks. Every other wrapper here (Popover, Dialog,
+        // DropdownMenu) already pairs its enter classes with these.
+        "relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         position === "popper" && "translate-y-1",
         className
       )}

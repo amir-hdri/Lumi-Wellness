@@ -15,7 +15,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { formatDate, formatCurrency, formatPersianNumber } from "@/lib/utils";
+import { formatDate, formatCurrency, formatPersianNumber, parseApiDate } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCheckIns, usePayments, useTrainingPrograms, useAthleteActivity, useAthleteDashboard } from "@/hooks/use-api";
 import { useReadiness, useReadinessHistory } from "@/hooks/use-readiness";
@@ -275,8 +275,8 @@ export default function HistoryPage() {
                         {checkinHistory.map((item) => (
                           <tr key={item.id} className="border-t border-border transition-colors hover:bg-secondary">
                             <td className="whitespace-nowrap py-2.5 pr-4 text-foreground">{formatDate(item.checkInTime)}</td>
-                            <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{new Date(item.checkInTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })}</td>
-                            <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{item.checkOutTime ? new Date(item.checkOutTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) : "---"}</td>
+                            <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{parseApiDate(item.checkInTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })}</td>
+                            <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{item.checkOutTime ? parseApiDate(item.checkOutTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) : "---"}</td>
                             <td className="whitespace-nowrap py-2.5 pl-4 tabular-nums text-muted-foreground">{item.durationMinutes != null ? `${Math.floor(item.durationMinutes / 60)}:${String(item.durationMinutes % 60).padStart(2, "0")}` : "---"}</td>
                           </tr>
                         ))}
