@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { Sheet } from "@/components/ui/Sheet";
 import { apiErrorMessage, PASSWORD_HINT } from "@/components/auth/auth-helpers";
-import { useBranches, useSetUserPassword, useUpdateUser, useUpdateUserRole } from "@/hooks/use-api";
+import { useSetUserPassword, useUpdateUser, useUpdateUserRole } from "@/hooks/use-api";
 import type { User, UserRole } from "@/lib/types";
 import { USER_ROLE } from "./admin-data";
 import { Field } from "@/components/ui/Field";
@@ -22,7 +22,6 @@ import {
   type ResetPasswordFormData,
 } from "./user-admin";
 
-const NO_BRANCH = "none";
 
 export function UserRoleSheet({ open, onOpenChange, user }: UserSheetProps) {
   return <Sheet open={open} onOpenChange={onOpenChange} title="تغییر نقش حساب"
@@ -72,7 +71,7 @@ export function UserEditSheet({ open, onOpenChange, user }: UserSheetProps) {
       open={open}
       onOpenChange={onOpenChange}
       title="ویرایش اطلاعات حساب"
-      description="نام، راه‌های تماس، شعبه و وضعیت حساب"
+      description="نام، راه‌های تماس و وضعیت حساب"
     >
       <UserEditForm user={user} onDone={() => onOpenChange(false)} />
     </Sheet>
@@ -81,7 +80,6 @@ export function UserEditSheet({ open, onOpenChange, user }: UserSheetProps) {
 
 function UserEditForm({ user, onDone }: { user: User; onDone: () => void }) {
   const updateUser = useUpdateUser();
-  const branches = useBranches();
 
   const {
     register,
@@ -97,12 +95,10 @@ function UserEditForm({ user, onDone }: { user: User; onDone: () => void }) {
       email: user.email,
       phone: user.phone,
       status: user.status,
-      branchId: user.branchId ?? NO_BRANCH,
     },
   });
 
   const status = watch("status");
-  const branchId = watch("branchId");
 
   const onSubmit = async (data: IdentityFormData) => {
     try {
@@ -114,7 +110,6 @@ function UserEditForm({ user, onDone }: { user: User; onDone: () => void }) {
           email: data.email,
           phone: data.phone,
           status: data.status,
-          branchId: data.branchId === NO_BRANCH ? null : data.branchId,
         },
       });
       toast.success("اطلاعات حساب به‌روزرسانی شد");
@@ -165,25 +160,9 @@ function UserEditForm({ user, onDone }: { user: User; onDone: () => void }) {
           </Select>
         )}
       </Field>
-      <Field label="شعبه" error={errors.branchId?.message} hint="برای حذف شعبه گزینهٔ «بدون شعبه» را انتخاب کنید.">
-        {(control) => (
-          <Select value={branchId ?? NO_BRANCH} onValueChange={(value) => setValue("branchId", value)}>
-            <SelectTrigger {...control} className="h-12 min-h-11 rounded-2xl">
-              <SelectValue placeholder="انتخاب شعبه" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_BRANCH} className="min-h-11">
-                بدون شعبه
-              </SelectItem>
-              {(branches.data?.data ?? []).map((branch) => (
-                <SelectItem key={branch.id} value={branch.id} className="min-h-11">
-                  {branch.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </Field>
+      <p className="text-xs leading-6 text-muted-foreground">
+        شعبه: {user.branchName ?? "تعیین‌نشده"} — این باشگاه تک‌شعبه‌ای است و شعبه از این فرم تغییر نمی‌کند.
+      </p>
       <div className="flex flex-wrap justify-end gap-2 pt-2">
         <Button type="button" variant="outline" onClick={onDone} disabled={isSubmitting}>
           انصراف

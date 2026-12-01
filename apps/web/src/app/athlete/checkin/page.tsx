@@ -2,8 +2,7 @@
 
 import { QRCodeSVG } from "qrcode.react";
 import { useState, useEffect, useMemo } from "react";
-import { LogIn, LogOut, Timer, Building2 } from "lucide-react";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/Select";
+import { LogIn, LogOut, Timer } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCheckIns, useCheckIn, useCheckOut, useCheckOutAt, useBranches } from "@/hooks/use-api";
@@ -38,7 +37,6 @@ export default function CheckinPage() {
     if (Array.isArray(d)) return d as { id: string; name: string }[];
     return [];
   }, [branchesData]);
-  const [branchId, setBranchId] = useState<string>("");
 
   const recentCheckins = useMemo(() => {
     const raw = (data as unknown as { data?: unknown })?.data;
@@ -61,8 +59,8 @@ export default function CheckinPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const defaultBranchId = useMemo(() => user?.branchId || branches[0]?.id || "", [user?.branchId, branches]);
-  const effectiveBranchId = branchId || defaultBranchId;
+  // Single-branch product: the athlete's own branch, or the gym's only branch.
+  const effectiveBranchId = user?.branchId || branches[0]?.id || "";
   const effectiveBranchName = branches.find((b) => b.id === effectiveBranchId)?.name || user?.branchName || "";
 
   const todayPersian = formatDate(new Date(), { weekday: "long", year: "numeric", month: "long", day: "numeric" });
@@ -72,7 +70,7 @@ export default function CheckinPage() {
   const handleCheckin = () => {
     if (!checkedIn) {
       if (!athleteId || !effectiveBranchId) {
-        toast.error("شعبه شما مشخص نیست؛ ابتدا شعبه را انتخاب کنید");
+        toast.error("شعبه شما مشخص نیست؛ با پذیرش باشگاه تماس بگیرید");
         return;
       }
       soundEngine.playBell(528);
@@ -243,30 +241,6 @@ export default function CheckinPage() {
             >
               {checkOutAtMutation.isPending ? "در حال ثبت…" : "ثبت اصلاح"}
             </CtaButton>
-          </div>
-        </TwilightCard>
-      )}
-
-      {/* Branch selector — hidden when only one branch exists (single-branch rule) */}
-      {branches.length > 1 && (
-        <TwilightCard className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-medium text-foreground">
-              <Building2 className="h-4 w-4 text-primary" strokeWidth={1.75} />
-              انتخاب شعبه باشگاه
-            </span>
-            <span className="text-[10px] text-muted-foreground">{branches.length} شعبه فعال</span>
-          </div>
-          <div>
-            <MicroLabelFa className="mb-1.5 block">شعبه</MicroLabelFa>
-            <Select value={effectiveBranchId} onValueChange={setBranchId}>
-              <SelectTrigger aria-label="شعبه" className="w-full">
-                <SelectValue placeholder="انتخاب شعبه" />
-              </SelectTrigger>
-              <SelectContent>
-                {branches.map((b: { id: string; name: string }) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
           </div>
         </TwilightCard>
       )}

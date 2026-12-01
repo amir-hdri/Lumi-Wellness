@@ -10,7 +10,6 @@ import { toast } from "sonner";
 import { Send, Bell, Loader2, RotateCcw } from "lucide-react";
 import {
   useBroadcastNotification,
-  useBranches,
   useCreateNotification,
   useUsers,
   useNotifications,
@@ -77,9 +76,8 @@ function loadHistory(): SentLogEntry[] {
   }
 }
 
-function audienceLabel(target: string, branchName?: string): string {
-  const group = targetOptions.find((o) => o.value === target)?.label ?? "همه اعضا";
-  return branchName ? `${group} · ${branchName}` : group;
+function audienceLabel(target: string): string {
+  return targetOptions.find((o) => o.value === target)?.label ?? "همه اعضا";
 }
 
 const inputClassName =
@@ -92,7 +90,6 @@ export default function BroadcastPage() {
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [target, setTarget] = useState("all");
-  const [branchId, setBranchId] = useState("");
   const [userId, setUserId] = useState("");
   const [titleError, setTitleError] = useState<string | null>(null);
   const [messageError, setMessageError] = useState<string | null>(null);
@@ -104,7 +101,6 @@ export default function BroadcastPage() {
 
   const { user } = useAuth();
   const received = useNotifications(user?.id);
-  const branches = useBranches();
   const users = useUsers();
   const broadcast = useBroadcastNotification();
   const createNotification = useCreateNotification();
@@ -129,7 +125,6 @@ export default function BroadcastPage() {
       ].slice(0, HISTORY_LIMIT)
     );
 
-  const branchList = useMemo(() => branches.data?.data ?? [], [branches.data]);
   const userList = useMemo(() => users.data?.data ?? [], [users.data]);
   const pending = broadcast.isPending || createNotification.isPending;
 
@@ -166,24 +161,21 @@ export default function BroadcastPage() {
 
   const sendBroadcast = async () => {
     try {
-      const branchName = branchId ? branchList.find((b) => b.id === branchId)?.name : undefined;
       const result = await broadcast.mutateAsync({
         title: title.trim(),
         message: message.trim(),
         role: targetRole[target],
-        branchId: branchId || undefined,
       });
       const count = result.data?.sent ?? 0;
       pushEntry({
         title: title.trim(),
-        audience: audienceLabel(target, branchName),
+        audience: audienceLabel(target),
         count,
       });
       toast.success(`اعلان برای ${formatPersianNumber(count)} حساب ثبت شد`);
       setTitle("");
       setMessage("");
       setTarget("all");
-      setBranchId("");
       setConfirming(false);
     } catch (error) {
       toast.error(apiErrorMessage(error, "ارسال ناموفق بود؛ متن شما حفظ شد"));
@@ -226,8 +218,6 @@ export default function BroadcastPage() {
     }
     void sendBroadcast();
   };
-
-  const branchName = branchId ? branchList.find((b) => b.id === branchId)?.name : undefined;
 
   return (
     <PageShell>
@@ -273,46 +263,6 @@ export default function BroadcastPage() {
                     onChange={setTarget}
                     labels={Object.fromEntries(targetOptions.map((o) => [o.value, o.label]))}
                   />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="broadcast-branch">
-                    <MicroLabelFa>شعبه</MicroLabelFa>
-                  </label>
-                  <select
-                    id="broadcast-branch"
-                    value={branchId}
-                    onChange={(e) => setBranchId(e.target.value)}
-                    disabled={branches.isLoading || pending}
-                    className={`${inputClassName} min-h-11`}
-                  >
-                    <option value="">همه شعبه‌ها</option>
-                    {branchList.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                  {branches.isLoading && (
-                    <p className="text-xs text-muted-foreground" aria-live="polite">
-                      در حال بارگذاری فهرست شعبه‌ها…
-                    </p>
-                  )}
-                  {branches.isError && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p role="alert" className={`${errorClassName} flex-1`}>
-                        فهرست شعبه‌ها بارگذاری نشد؛ اعلان بدون فیلتر شعبه ارسال می‌شود.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => void branches.refetch()}
-                        disabled={branches.isFetching}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-muted px-4 text-xs font-bold text-foreground"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        تلاش دوباره
-                      </button>
-                    </div>
-                  )}
                 </div>
               </>
             ) : (
@@ -467,7 +417,7 @@ export default function BroadcastPage() {
           if (!open) setConfirming(false);
         }}
         title="ارسال اعلان همگانی"
-        description={`«${title.trim()}» برای ${audienceLabel(target, branchName)} ثبت می‌شود و قابل بازگشت نیست. ادامه می‌دهید؟`}
+        description={`«${title.trim()}» برای ${audienceLabel(target)} ثبت می‌شود و قابل بازگشت نیست. ادامه می‌دهید؟`}
         confirmLabel="تأیید و ارسال"
         loading={broadcast.isPending}
         onConfirm={() => void sendBroadcast()}

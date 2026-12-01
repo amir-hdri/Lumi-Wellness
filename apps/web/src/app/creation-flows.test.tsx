@@ -32,6 +32,12 @@ vi.mock('@/hooks/use-api', () => ({
   useCreateUser: () => ({ mutateAsync: m.createUser, isPending: false }),
   useSetUserPassword: () => ({ mutateAsync: m.setPassword, isPending: false }),
   useBranches: () => ({ data: { data: [{ id: 'branch-id', name: 'LUMI' }] }, isLoading: false }),
+  // Single-branch product: forms bind this instead of rendering a picker.
+  usePrimaryBranch: () => ({
+    data: { data: [{ id: 'branch-id', name: 'LUMI' }] },
+    isLoading: false,
+    branch: { id: 'branch-id', name: 'LUMI' },
+  }),
   useMembershipPlans: () => ({ data: { data: [m.plan] }, isLoading: false, isError: false }),
   useCreateMembership: () => ({ mutateAsync: m.createMembership, isPending: false }),
   useUsers: () => ({ data: { data: [{ id: 'athlete-id', firstName: 'نگار', lastName: 'واقعی', role: 'athlete' }] }, isLoading: false }),
@@ -90,7 +96,7 @@ describe('persistent account creation', () => {
     render(<NewUserForm role="athlete" listHref="/admin/members" submitLabel="ثبت عضو" noun="عضو" />);
     const user = await fillAccount();
     await user.click(screen.getByRole('button', { name: 'ثبت عضو' }));
-    await waitFor(() => expect(m.createUser).toHaveBeenCalledWith({ firstName: 'نگار', lastName: 'واقعی', email: 'new@example.test', phone: '09123456789', password: 'Secure123', role: 'athlete', branchId: undefined }));
+    await waitFor(() => expect(m.createUser).toHaveBeenCalledWith({ firstName: 'نگار', lastName: 'واقعی', email: 'new@example.test', phone: '09123456789', password: 'Secure123', role: 'athlete', branchId: 'branch-id' }));
     expect(m.setPassword).not.toHaveBeenCalled();
     expect(m.push).toHaveBeenCalledWith('/admin/members/new-user');
   });
@@ -226,8 +232,7 @@ describe('first membership term during athlete creation', () => {
   it('files the plan, the membership date and the amount the plan carries', async () => {
     render(<NewUserForm role="athlete" listHref="/admin/members" submitLabel="ثبت عضو" noun="عضو" />);
     const user = await fillAccount();
-    await choose(0, 'LUMI');
-    await choose(1, 'پایه');
+    await choose(0, 'پایه');
     await user.click(screen.getByRole('button', { name: 'ثبت عضو' }));
     await waitFor(() => expect(m.createMembership).toHaveBeenCalledWith(expect.objectContaining({
       userId: 'new-user', planId: 'plan-month', branchId: 'branch-id',
@@ -247,22 +252,24 @@ describe('first membership term during athlete creation', () => {
     expect(m.push).toHaveBeenCalledWith('/admin/members/new-user');
   });
 
-  it('asks for the branch the term is filed under before sending anything', async () => {
+  it('offers no branch control and files the term under the gym\'s single branch', async () => {
     render(<NewUserForm role="athlete" listHref="/admin/members" submitLabel="ثبت عضو" noun="عضو" />);
     const user = await fillAccount();
-    await choose(1, 'پایه');
+    // A branch choice no longer exists anywhere in the form.
+    expect(screen.queryByRole('combobox', { name: /شعبه/ })).not.toBeInTheDocument();
+    await choose(0, 'پایه');
     await user.click(screen.getByRole('button', { name: 'ثبت عضو' }));
-    expect(await screen.findByText('برای ثبت اشتراک، شعبه را انتخاب کنید')).toBeInTheDocument();
-    expect(m.createUser).not.toHaveBeenCalled();
-    expect(m.createMembership).not.toHaveBeenCalled();
+    await waitFor(() => expect(m.createMembership).toHaveBeenCalledWith(
+      expect.objectContaining({ branchId: 'branch-id' })
+    ));
+    expect(m.createUser).toHaveBeenCalledWith(expect.objectContaining({ branchId: 'branch-id' }));
   });
 
   it('reports a rejected term without claiming the registration failed', async () => {
     m.createMembership.mockRejectedValue({ response: { status: 403 } });
     render(<NewUserForm role="athlete" listHref="/admin/members" submitLabel="ثبت عضو" noun="عضو" />);
     const user = await fillAccount();
-    await choose(0, 'LUMI');
-    await choose(1, 'پایه');
+    await choose(0, 'پایه');
     await user.click(screen.getByRole('button', { name: 'ثبت عضو' }));
     await waitFor(() => expect(m.error).toHaveBeenCalledWith(expect.stringMatching(/اشتراک/)));
     expect(m.success).not.toHaveBeenCalled();

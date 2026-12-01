@@ -13,7 +13,6 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { CtaButton } from "@/components/twilight/controls";
 import { ArrowRight } from "lucide-react";
 import { apiErrorMessage, homeForRole } from "@/components/auth/auth-helpers";
-import { useBranches } from "@/hooks/use-api";
 import { validateIranianPhone } from "@/lib/utils";
 
 const registerSchema = z
@@ -71,8 +70,6 @@ function Field({
 export default function RegisterPage() {
   const router = useRouter();
   const { register: registerUser } = useAuth();
-  const branches = useBranches();
-  const branchList = branches.data?.data ?? [];
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
@@ -88,7 +85,6 @@ export default function RegisterPage() {
       phone: "",
       password: "",
       confirmPassword: "",
-      branchId: "",
       acceptTerms: false,
     },
   });
@@ -104,10 +100,18 @@ export default function RegisterPage() {
         firstName: data.firstName,
         lastName: data.lastName,
         phone: data.phone,
-        ...(data.branchId ? { branchId: data.branchId } : {}),
+        // Single-branch product: /branches needs a session, so the signup call
+        // sends no branch and the server files the athlete under the gym's one
+        // branch. → backend/app/routers/auth.py register()
       });
       toast.success("حسابت ساخته شد؛ خوش آمدی");
-      router.replace(homeForRole(created.role));
+      // A self-registered athlete starts without a branch; onboarding attaches
+      // it to the gym's one branch, so it is the next step for them.
+      router.replace(
+        created.role === "athlete" && !created.branchId
+          ? "/auth/onboarding"
+          : homeForRole(created.role),
+      );
     } catch (error) {
       const message = apiErrorMessage(error, "ثبت‌نام ناموفق بود");
       toast.error(message);
@@ -154,32 +158,6 @@ export default function RegisterPage() {
           <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
             <Field id="phone" label="شماره موبایل" error={errors.phone?.message}>
               <input id="phone" type="tel" dir="ltr" placeholder="09123456789" autoComplete="tel" inputMode="tel" className={inputClassName} {...register("phone")} />
-            </Field>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 }}>
-            <Field id="branchId" label="شعبه (اختیاری)" error={errors.branchId?.message}>
-              <select
-                id="branchId"
-                aria-describedby="branchId-hint"
-                disabled={isSubmitting || branches.isLoading}
-                className={`${inputClassName} min-h-11 w-full`}
-                {...register("branchId")}
-              >
-                <option value="">بدون انتخاب</option>
-                {branchList.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.name}
-                  </option>
-                ))}
-              </select>
-              <p id="branchId-hint" className="mt-1 text-[11px] leading-5 text-muted-foreground" aria-live="polite">
-                {branches.isLoading
-                  ? "در حال بارگذاری شعبه‌ها…"
-                  : branches.isError
-                    ? "شعبه‌ها بارگذاری نشد؛ می‌توانی بدون انتخاب ادامه دهی."
-                    : "شعبه محل تمرینت را انتخاب کن."}
-              </p>
             </Field>
           </motion.div>
 

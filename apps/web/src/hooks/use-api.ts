@@ -220,7 +220,19 @@ export function useChangePassword() {
 export function useBranches() {
   return useQuery({ queryKey: Q.branches, queryFn: () => USE_MOCK ? mockService.getBranches() : api.getBranches() });
 }
-/** Single branch — for settings rows and the onboarding branch picker. */
+/**
+ * The gym's one operating branch.
+ *
+ * Lumi-Wellness runs a single branch. `branchId` stays on users, plans,
+ * memberships and check-ins so the data model keeps the relation, but no screen
+ * offers a choice: every form binds this branch silently, because a second
+ * branch is not a supported state.
+ */
+export function usePrimaryBranch() {
+  const query = useBranches();
+  return { ...query, branch: query.data?.data?.[0] };
+}
+/** One branch by id — for settings rows. */
 export function useBranch(id?: string) {
   return useQuery({
     queryKey: ["branch", id || ""],

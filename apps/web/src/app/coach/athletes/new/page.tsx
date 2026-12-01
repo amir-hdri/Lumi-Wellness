@@ -9,13 +9,11 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/Select";
 import { ChevronRight, Save } from "lucide-react";
 import { PageShell, PageHeader } from "@/components/twilight/Page";
 import { TwilightCard } from "@/components/twilight/controls";
 import { MembershipAtCreation } from "@/components/membership/MembershipAtCreation";
-import { useCreateMembership, useCreateUser, useBranches, useMembershipPlans } from "@/hooks/use-api";
+import { useCreateMembership, useCreateUser, useMembershipPlans, usePrimaryBranch } from "@/hooks/use-api";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { apiErrorMessage } from "@/components/auth/auth-helpers";
 import {
@@ -33,7 +31,7 @@ const athleteSchema = z
     email: z.string().min(1, "ایمیل را وارد کنید").email("ایمیل نامعتبر است"),
     phone: z.string().min(1, "شماره موبایل را وارد کنید"),
     password: z.string().min(6, "رمز عبور باید حداقل ۶ کاراکتر باشد"),
-    branchId: z.string().min(1, "شعبه را انتخاب کنید"),
+    branchId: z.string().min(1, "شعبهٔ باشگاه مشخص نشد؛ دوباره تلاش کنید"),
     ...membershipDraftShape,
   })
   .superRefine(validateMembershipDraft);
@@ -46,9 +44,8 @@ export default function NewAthletePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const createUser = useCreateUser();
   const createMembership = useCreateMembership();
-  const { data: branchesData } = useBranches();
   const plans = useMembershipPlans();
-  const branches = useMemo(() => branchesData?.data ?? [], [branchesData]);
+  const { branch: primaryBranch } = usePrimaryBranch();
   const planOptions = useMemo(() => plans.data?.data ?? [], [plans.data]);
 
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<AthleteFormData>({
@@ -69,23 +66,15 @@ export default function NewAthletePage() {
   const startDate = watch("startDate");
   const periodMonths = watch("periodMonths");
 
-  // A coach may only enrol athletes in their own branch, so the field is bound
-  // to it rather than offered: the server refuses any other branch outright.
+  // Single-branch product: a coach enrols into their own branch and everyone
+  // else into the gym's branch, so the form binds it and offers no choice.
   const coachBranchId = user?.role === "coach" ? user.branchId : undefined;
-  const branchLocked = user?.role === "coach";
-  const branchName = branches.find((branch) => branch.id === selectedBranch)?.name;
+  const branchName = primaryBranch?.name;
 
-  // Single-branch rule: Lumi-Wellness has only the LUMI branch, so hide the
-  // branch field and bind it automatically when exactly one branch exists.
   useEffect(() => {
-    if (coachBranchId) {
-      setValue("branchId", coachBranchId);
-      return;
-    }
-    if (branches.length === 1) {
-      setValue("branchId", branches[0].id);
-    }
-  }, [branches, coachBranchId, setValue]);
+    const branch = coachBranchId ?? primaryBranch?.id;
+    if (branch) setValue("branchId", branch, { shouldValidate: true });
+  }, [coachBranchId, primaryBranch, setValue]);
 
   // Account creation is a desk operation for admin and reception, and a coach
   // enrols their own branch's athletes since the API accepts that. Do not offer
@@ -198,29 +187,14 @@ export default function NewAthletePage() {
             <Input label="شماره موبایل" type="tel" placeholder="09121112233" error={errors.phone?.message} {...register("phone")} />
           </div>
           <Input label="رمز عبور" type="password" placeholder="••••••••" error={errors.password?.message} {...register("password")} />
-          {branchLocked || branches.length === 1 ? (
-            <div className="space-y-1.5">
-              <p className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">
-                {selectedBranch
-                  ? `شعبه: ${branchName ?? "شعبهٔ شما"}`
-                  : "شعبهٔ شما تعیین نشده است؛ برای ثبت شاگرد از مدیر بخواهید شعبهٔ حسابتان را تعیین کند."}
-              </p>
-              {errors.branchId && <p className="text-sm text-destructive">{errors.branchId.message}</p>}
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              <Label>شعبه</Label>
-              <Select value={selectedBranch} onValueChange={(v) => setValue("branchId", v)}>
-                <SelectTrigger><SelectValue placeholder="انتخاب کنید" /></SelectTrigger>
-                <SelectContent>
-                  {branches.map((b) => (
-                    <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.branchId && <p className="text-sm text-destructive">{errors.branchId.message}</p>}
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <p className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">
+              {selectedBranch
+                ? `شعبه: ${branchName ?? "شعبهٔ باشگاه"}`
+                : "شعبهٔ باشگاه مشخص نشد؛ برای ثبت شاگرد دوباره تلاش کنید یا با مدیر تماس بگیرید."}
+            </p>
+            {errors.branchId && <p className="text-sm text-destructive">{errors.branchId.message}</p>}
+          </div>
           <MembershipAtCreation
             value={{ planId, startDate, periodMonths }}
             onChange={onMembershipChange}

@@ -34,7 +34,9 @@ describe("real API pagination", () => {
       "user-2",
       "user-3",
     ]);
-    expect(adapter).toHaveBeenCalledTimes(3);
+    // The directory's own first page plus the re-reads of every page at the
+    // follow-up size (the adaptor above serves one row per request).
+    expect(adapter).toHaveBeenCalledTimes(4);
     expect(
       adapter.mock.calls.every(([config]) => config.params.role === "athlete"),
     ).toBe(true);
@@ -103,6 +105,32 @@ describe("logout revocation", () => {
 });
 
 describe("real API pagination ceiling", () => {
+  it("does not skip the rows past a short first page", async () => {
+    // 11 rows: the directory's first page holds 10, and a "page 2 at 100 rows"
+    // request comes back empty, which used to drop the 11th row entirely.
+    const all = Array.from({ length: 11 }, (_, i) => ({ id: `user-${i + 1}` }));
+    axios.defaults.adapter = async (config) => {
+      const page = config.params?.page ?? 1;
+      const size = config.params?.page_size ?? 10;
+      return {
+        data: {
+          success: true,
+          data: all.slice((page - 1) * size, page * size),
+          meta: { page, pageSize: size, total: all.length, totalPages: Math.ceil(all.length / size) },
+        },
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config,
+      };
+    };
+
+    const result = await new ApiClient().getUsers();
+
+    expect(result.data?.map((u) => u.id)).toContain("user-11");
+    expect(result.data?.length).toBe(11);
+  });
+
   it("caps follow-ups at 20 pages and asks for 100 rows each", async () => {
     const adapter = vi.fn<AxiosAdapter>(async (config) => {
       const page = config.params?.page ?? 1;
@@ -122,13 +150,13 @@ describe("real API pagination ceiling", () => {
 
     const result = await new ApiClient().getUsers({ role: "athlete" });
 
-    // First page plus the 20 follow-ups the ceiling allows.
+    // First page plus the 20 follow-up requests the ceiling allows.
     expect(adapter).toHaveBeenCalledTimes(21);
     expect(
       adapter.mock.calls
         .slice(1)
         .every(([config]) => config.params.page_size === 100),
     ).toBe(true);
-    expect(result.data?.length).toBe(21);
+    expect(result.data?.length).toBe(20);
   });
 });

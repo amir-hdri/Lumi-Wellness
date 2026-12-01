@@ -47,7 +47,6 @@ function errorMessage(err: unknown, fallback: string): string {
 export default function DeskPage() {
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [branchFilter, setBranchFilter] = useState("all");
   const [lastCode, setLastCode] = useState<string | null>(null);
   const [lastAt, setLastAt] = useState<string | null>(null);
 
@@ -74,10 +73,10 @@ export default function DeskPage() {
   }, [branchList]);
 
   const openSessions = useMemo(() => {
+    // Single-branch product: every open session in the list belongs to this gym.
     const rows = (checkIns.data?.data ?? []).filter((c) => !c.checkOutTime);
-    const scoped = branchFilter === "all" ? rows : rows.filter((c) => c.branchId === branchFilter);
-    return [...scoped].sort((a, b) => +new Date(b.checkInTime) - +new Date(a.checkInTime));
-  }, [checkIns.data, branchFilter]);
+    return [...rows].sort((a, b) => +new Date(b.checkInTime) - +new Date(a.checkInTime));
+  }, [checkIns.data]);
 
   const todayCount = useMemo(
     () => (checkIns.data?.data ?? []).filter((c) => isToday(c.checkInTime)).length,
@@ -208,26 +207,6 @@ export default function DeskPage() {
         <Panel
           title="جلسات باز"
           description="اعضایی که هم‌اکنون داخل باشگاه هستند"
-          action={
-            branchList.length > 0 ? (
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                شعبه
-                <select
-                  value={branchFilter}
-                  onChange={(event) => setBranchFilter(event.target.value)}
-                  aria-label="فیلتر جلسات باز بر اساس شعبه"
-                  className="h-11 rounded-xl border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="all">همه شعبه‌ها</option>
-                  {branchList.map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : undefined
-          }
         >
           <p className="sr-only" aria-live="polite">
             {formatPersianNumber(openSessions.length)} جلسه باز

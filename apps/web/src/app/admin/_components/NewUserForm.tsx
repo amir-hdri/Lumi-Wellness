@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,25 +10,22 @@ import { toast } from "sonner";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
-import { Skeleton } from "@/components/animations/Skeleton";
+
 import { apiErrorMessage, PASSWORD_HINT } from "@/components/auth/auth-helpers";
 import { MembershipAtCreation } from "@/components/membership/MembershipAtCreation";
 import {
   USE_MOCK,
-  useBranches,
   useCreateMembership,
   useCreateUser,
   useMembershipPlans,
+  usePrimaryBranch,
   useSetUserPassword,
 } from "@/hooks/use-api";
 import { buildMembershipInput, membershipDraftDefaults, type MembershipDraft } from "@/lib/membership-draft";
-import { Field } from "@/components/ui/Field";
 import type { UserRole } from "@/lib/types";
 import { Panel } from "./Panel";
 import { newUserSchema, type NewUserFormData } from "./user-admin";
 
-const NO_BRANCH = "none";
 
 export interface NewUserFormProps {
   role: UserRole;
@@ -57,7 +54,7 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
   const createUser = useCreateUser();
   const createMembership = useCreateMembership();
   const setPassword = useSetUserPassword();
-  const branches = useBranches();
+  const { branch: primaryBranch } = usePrimaryBranch();
   const plans = useMembershipPlans();
 
   // Only an athlete carries a membership; the coach and staff forms never
@@ -78,7 +75,7 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
       email: "",
       phone: "",
       password: "",
-      branchId: NO_BRANCH,
+      branchId: "",
       ...membershipDraftDefaults(),
     },
   });
@@ -88,23 +85,20 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
   const startDate = watch("startDate");
   const periodMonths = watch("periodMonths");
 
-  const branchOptions = branches.data?.data ?? [];
   const planOptions = useMemo(() => plans.data?.data ?? [], [plans.data]);
-  const branchName = branchOptions.find((branch) => branch.id === branchId)?.name;
 
-  /**
-   * One patch handler for the membership block. A plan pick also files the term
-   * under the plan's own branch while the form still has none — the only way a
-   * form whose branch field was never touched produces a body `POST /memberships`
-   * accepts, since it requires a branch.
-   */
+  // Single-branch product: the account is filed under the gym's one branch as
+  // soon as the list arrives, so the form never shows a branch control.
+  useEffect(() => {
+    if (primaryBranch && !branchId) {
+      setValue("branchId", primaryBranch.id, { shouldValidate: true });
+    }
+  }, [primaryBranch, branchId, setValue]);
+
+  /** One patch handler for the membership block. */
   const onMembershipChange = (patch: Partial<MembershipDraft>) => {
     if (patch.planId !== undefined) {
       setValue("planId", patch.planId, { shouldValidate: true });
-      const picked = planOptions.find((plan) => plan.id === patch.planId);
-      if (picked?.branchId && (!branchId || branchId === NO_BRANCH)) {
-        setValue("branchId", picked.branchId, { shouldValidate: true });
-      }
     }
     if (patch.periodMonths !== undefined) {
       setValue("periodMonths", patch.periodMonths, { shouldValidate: true });
@@ -124,7 +118,7 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
         phone: data.phone,
         password: data.password,
         role,
-        branchId: data.branchId === NO_BRANCH ? undefined : data.branchId,
+        branchId: data.branchId || undefined,
       });
       createdId = created.data?.id;
     } catch (error) {
@@ -145,7 +139,7 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
       const input = plan
         ? buildMembershipInput({
             userId: createdId,
-            branchId: data.branchId && data.branchId !== NO_BRANCH ? data.branchId : "",
+            branchId: data.branchId ?? "",
             plan,
             startDate: data.startDate,
             periodMonths: data.periodMonths,
@@ -242,40 +236,11 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
           error={errors.password?.message}
           {...register("password")}
         />
-        {branches.isLoading ? (
-          <Skeleton className="h-20 w-full rounded-2xl" />
-        ) : (
-          <Field
-            label="شعبه"
-            error={errors.branchId?.message}
-            required={withMembership && Boolean(planId)}
-            hint={
-              branches.isError
-                ? "فهرست شعبه‌ها بارگذاری نشد؛ می‌توانید بدون شعبه ثبت کنید و بعداً آن را تعیین کنید."
-                : planId
-                  ? "اشتراک در همین شعبه ثبت می‌شود."
-                  : "اختیاری است و بعداً هم قابل تغییر است."
-            }
-          >
-            {(control) => (
-              <Select value={branchId ?? NO_BRANCH} onValueChange={(value) => setValue("branchId", value)}>
-                <SelectTrigger {...control} className="h-12 min-h-11 rounded-2xl">
-                  <SelectValue placeholder="انتخاب شعبه" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_BRANCH} className="min-h-11">
-                    بدون شعبه
-                  </SelectItem>
-                  {branchOptions.map((branch) => (
-                    <SelectItem key={branch.id} value={branch.id} className="min-h-11">
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </Field>
-        )}
+        <p className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">
+          {primaryBranch
+            ? `حساب به شعبهٔ «${primaryBranch.name}» وصل می‌شود.`
+            : "شعبهٔ باشگاه در دسترس نیست؛ حساب بدون شعبه ثبت می‌شود و بعداً از پروفایل تعیین می‌کنید."}
+        </p>
         {withMembership && (
           <MembershipAtCreation
             value={{ planId, startDate, periodMonths }}
@@ -289,9 +254,9 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
               periodMonths: errors.periodMonths?.message,
             }}
             branchNote={
-              branchName
-                ? `اشتراک در شعبهٔ ${branchName} ثبت می‌شود.`
-                : "برای ثبت اشتراک، شعبه را در بخش بالا انتخاب کنید."
+              primaryBranch
+                ? `اشتراک در شعبهٔ ${primaryBranch.name} ثبت می‌شود.`
+                : "شعبهٔ باشگاه در دسترس نیست؛ اشتراک پس از تعیین شعبه از پروفایل ثبت می‌شود."
             }
           />
         )}

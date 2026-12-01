@@ -168,18 +168,23 @@ export class ApiClient {
 
   private async remainingPages<T>(first: PaginatedResponse<T>, path: string, params?: Record<string, unknown>): Promise<PaginatedResponse<T>> {
     if (params?.page !== undefined || !first.meta || first.meta.totalPages <= 1) return first;
-    const rows = [...(first.data ?? [])];
+    const rows: T[] = [];
     // Follow-up requests ask for the server's maximum page size (100) so a
     // 500-row payment directory costs five requests instead of fifty.
     const followUpSize = 100;
+    // Page numbers are relative to the page size that produced them, so the
+    // rows are re-read from page 1 at the larger size. Asking for "page 2 at
+    // 100 rows" of an 11-row list lands past the end and used to drop rows.
     // Hard ceiling on follow-ups: a runaway total (or a bad `meta`) must not
     // turn one list view into hundreds of requests. The returned `meta` keeps
     // the server's real `total`, so the UI can still say the list is truncated.
     const maxFollowUps = 20;
-    const lastPage = Math.min(first.meta.totalPages, 1 + maxFollowUps);
-    for (let page = 2; page <= lastPage; page++) {
+    const total = first.meta.total;
+    for (let page = 1; page <= maxFollowUps; page++) {
       const next = await this.client.get<PaginatedResponse<T>>(path, { params: { ...params, page, page_size: followUpSize } });
-      rows.push(...(next.data.data ?? []));
+      const batch = next.data.data ?? [];
+      rows.push(...batch);
+      if (batch.length === 0 || rows.length >= total) break;
     }
     return { ...first, data: rows, meta: { ...first.meta, page: 1, pageSize: rows.length, totalPages: rows.length ? 1 : 0 } };
   }

@@ -11,7 +11,7 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { CtaButton } from "@/components/twilight/controls";
 import { Check } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { useBranches, useUpdateUser } from "@/hooks/use-api";
+import { usePrimaryBranch, useUpdateUser } from "@/hooks/use-api";
 
 const onboardingSchema = z.object({
   height: z.string().min(1, "قد را وارد کنید"),
@@ -44,10 +44,8 @@ const inputClassName =
 export default function OnboardingPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const branches = useBranches();
-  const branchList = branches.data?.data ?? [];
+  const { branch: primaryBranch } = usePrimaryBranch();
   const updateUser = useUpdateUser();
-  const [branchId, setBranchId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
@@ -73,11 +71,11 @@ export default function OnboardingPage() {
   const onSubmit = async () => {
     setIsSubmitting(true);
     try {
-      // Optional branch: the backend lets a user set their own branch while it
-      // is still unset, so a chosen value is persisted before leaving.
-      if (user && branchId) {
+      // Single-branch product: finish the profile by attaching it to the gym's
+      // branch when it has none yet (a self-registered athlete starts empty).
+      if (user && !user.branchId && primaryBranch) {
         try {
-          await updateUser.mutateAsync({ id: user.id, data: { branchId } });
+          await updateUser.mutateAsync({ id: user.id, data: { branchId: primaryBranch.id } });
         } catch {
           toast.error("ذخیره شعبه ناموفق بود؛ بقیه اطلاعات ذخیره شد.");
         }
@@ -187,35 +185,6 @@ export default function OnboardingPage() {
               </div>
             </fieldset>
             {errors.experience && <p role="alert" className="mt-1 text-xs text-destructive">{errors.experience.message}</p>}
-          </motion.div>
-
-          {/* Branch (optional) */}
-          <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.28 }}>
-            <label htmlFor="branch" className="mb-2 block text-xs text-muted-foreground">
-              شعبه (اختیاری)
-            </label>
-            <select
-              id="branch"
-              value={branchId}
-              onChange={(e) => setBranchId(e.target.value)}
-              disabled={isSubmitting || branches.isLoading || updateUser.isPending}
-              aria-describedby="branch-hint"
-              className={`${inputClassName} min-h-11`}
-            >
-              <option value="">بدون انتخاب</option>
-              {branchList.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
-            <p id="branch-hint" className="mt-1 text-[11px] leading-5 text-muted-foreground" aria-live="polite">
-              {branches.isLoading
-                ? "در حال بارگذاری شعبه‌ها…"
-                : branches.isError
-                  ? "شعبه‌ها بارگذاری نشد؛ می‌توانی بدون انتخاب ادامه دهی."
-                  : "شعبه محل تمرینت — بعداً هم قابل تغییر است."}
-            </p>
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>

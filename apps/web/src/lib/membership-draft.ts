@@ -166,7 +166,7 @@ export function validateMembershipDraft(values: MembershipDraftValues, ctx: z.Re
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["branchId"],
-      message: "برای ثبت اشتراک، شعبه را انتخاب کنید",
+      message: "شعبهٔ باشگاه مشخص نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید",
     });
   }
 }

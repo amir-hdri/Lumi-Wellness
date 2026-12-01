@@ -15,10 +15,10 @@ import { apiErrorMessage } from "@/components/auth/auth-helpers";
 import { Field } from "@/components/ui/Field";
 import { addDaysToDateInput, jalaliHint, parseDateInput, todayDateInput } from "@/lib/date-input";
 import {
-  useBranches,
   useCreateMembership,
   useFreezeMembership,
   useMembershipPlans,
+  usePrimaryBranch,
   useUnfreezeMembership,
   useUpdateMembership,
 } from "@/hooks/use-api";
@@ -177,7 +177,7 @@ function MembershipForm({
   onDone: () => void;
 }) {
   const plans = useMembershipPlans();
-  const branches = useBranches();
+  const { branch: primaryBranch, isLoading: branchesLoading } = usePrimaryBranch();
   const createMembership = useCreateMembership();
   const updateMembership = useUpdateMembership();
 
@@ -227,6 +227,14 @@ function MembershipForm({
     );
   }, [selectedPlan, membership, setValue, startDate]);
 
+  // Single-branch product: a new term is filed under the gym's branch without
+  // asking, and an existing term keeps the branch it was filed under.
+  useEffect(() => {
+    if (!branchId && primaryBranch) {
+      setValue("branchId", primaryBranch.id, { shouldValidate: true });
+    }
+  }, [branchId, primaryBranch, setValue]);
+
   // A plan's list price already carries its discount; surface that rather than
   // asking the admin to recompute it by hand.
   const suggestedDiscount = useMemo(() => {
@@ -266,7 +274,7 @@ function MembershipForm({
     }
   };
 
-  const loadingOptions = plans.isLoading || branches.isLoading;
+  const loadingOptions = plans.isLoading || branchesLoading;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pb-2" noValidate>
@@ -306,22 +314,9 @@ function MembershipForm({
             )}
           </Field>
 
-          <Field label="شعبه" error={errors.branchId?.message} required>
-            {(control) => (
-              <Select value={branchId} onValueChange={(value) => setValue("branchId", value, { shouldValidate: true })}>
-                <SelectTrigger {...control} className="h-12 min-h-11 rounded-2xl">
-                  <SelectValue placeholder="انتخاب شعبه" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(branches.data?.data ?? []).map((branch) => (
-                    <SelectItem key={branch.id} value={branch.id} className="min-h-11">
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </Field>
+          <p className="text-xs leading-6 text-muted-foreground">
+            شعبه: {primaryBranch?.name ?? "—"}
+          </p>
         </>
       )}
 
