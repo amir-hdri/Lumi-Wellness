@@ -1,38 +1,42 @@
 <!--schema:2.0.0-->
 <!--agent:freebuff-->
-<!--timestamp:2026-12-01T21:15:00+03:30-->
+<!--timestamp:2026-12-01T22:10:00+03:30-->
 
 # 🎯 هدف جاری
-قابلیت «انتخاب شعبه» حذف و محصول تک‌شعبه شد (کامیت قبلی)؛ این نشست تغییرات نیمه‌کارهٔ نشست قبل (سقف جلسات فراموش‌شده، تایمر زندهٔ تمرین، مبلغ نهایی، متن پلن بدون سهمیه و رفع قفل‌شدن صفحه پس از Select) بازبینی، تکمیل و راستی‌آزمایی کرد و روی GitHub پوش شد.
+بستن کامل فهرست مشکلات باز: باگ‌های باقی‌ماندهٔ زمان naive UTC، بازسازی چیدمان اسپلیت صفحه‌های auth در دسکتاپ (رگرسیون واقعی که هرگز در دسکتاپ راستی‌آزمایی نشده بود)، پیام خطای انگلیسی‌ِ ورود، توست سفید در تم تیره، سقف رمز عبور ناسازگار در ثبت‌نام، عملکرد بک‌اند (۳۳ eager-load)، observability، و کاهش آسیب‌پذیری‌های وابستگی (۳۲ → ۸). همه با مرورگر واقعی راستی‌آزمایی و روی GitHub پوش شد.
 
 ## ✅ کارهای انجام‌شده
-- **بازبینی تغییرات نشست قبل:** همهٔ دیف‌های کار-در-پیشرفت (سقف `MAX_WORKOUT_HOURS` در بک‌اند، تایمر زندهٔ `admin/desk` و `athlete/checkin`، مبلغ نهایی در پروفایل مدیر، متن «این پلن سهمیه جلسه ندارد» در `/athlete/membership`، انیمیشن خروج `SelectContent`) خوانده شد؛ `tsc --noEmit`، `eslint --max-warnings=0` و `vitest` (۳۵ فایل، ۲۸۵ تست) سبز بودند.
-- **تکمیل ۱ — سقف جلسه روی خروج صریح هم اعمال شد:** سقف فقط در sweep اعمال می‌شد؛ یک عضو که بعد از ۷ ساعت با دست/کارت باز می‌گشت `durationMinutes = 420` می‌گرف، در حالی که همان جلسه اگر sweep می‌بست ۲۴۰ ثبت می‌کرد. `_capped_checkout()` در `backend/app/routers/checkins.py` اضافه شد و در هر دو نقطهٔ خروج (`POST /check-ins/check-out` و `PUT /check-ins/{id}/checkout`) خروج به `check_in + MAX_WORKOUT_HOURS` محدود شد. آینهٔ همین رفتار (`cappedCheckout`) در `lib/mock-service.ts` (`checkOut` و `checkOutAt`) اضافه شد. دو تست جدید در `backend/tests/test_checkin_workflow.py`.
-- **تکمیل ۲ — رفع باقی‌ماندهٔ «زمان‌های naive UTC به‌جای محلی» در صفحه‌های حضور:** همان باگی که در `athlete/checkin` رفع شده بود، در ۴ جای دیگر باقی بود: `isToday` در `admin/desk` و `admin/checkins` (جلسهٔ ساعت ۰۰:۳۰ محلی به دیروزِ UTC می‌افتاد و از «حاضرین امروز» حذف می‌شد)، مرتب‌سازی همان لیست‌ها، ساعت‌های جدول `athlete/history/page.tsx` و `formatClock` در `athlete/history/HistoryDetails.tsx`. همه به `parseApiDate` منتقل شدند.
-- **بررسی‌ها:** `backend` → **۲۳۶ passed, 4 xfailed** (۷ تست جدید workflow شامل دو تست سقف خروج صریح)؛ `vitest` → ۳۵ فایل، **۲۸۵ تست** سبز؛ `tsc --noEmit` و `eslint --max-warnings=0` با کد خروج ۰.
-- **راستی‌آزمایی مرورگری این نشست انجام نشد** (فقط تست‌های خودکار؛ مرورگر زنده در نشست قبلی بود) — در «نکات حساس» ثبت شد.
+- **تکمیل زمان‌های naive UTC (۳ جای باقی‌مانده + ۲ تست):** `capsule-chart-data.ts`، `calendar-utils.ts` و `athlete/calendar/page.tsx` به `parseApiDate` منتقل شدند؛ جلسهٔ ۰۰:۳۰ محلی دیگر روی روز قبل نمی‌افتد. تست‌های رگرسیون «نقش یک لحظهٔ واحد با دو املای naive و Z» اضافه شد (مستقل از تایم‌زون اجرا).
+- **چیدمان اسپلیت auth در دسکتاپ — رفع رگرسیون/باگ قدیمی:** `justify-end` در RTL کارت را روی پنل تصویری می‌گذاشت و نیمهٔ راست صفحه خالی می‌ماند (هیچ‌وقت در دسکتاپ تست نشده بود؛ اسکرین‌شات‌های قبلی همه موبایل بودند). `AuthLayout.tsx` اکنون کارت را با `justify-start` + `mr-[7%]` در سمت راست، گلُو را پشت کارت و `overflow-x-hidden` جای `overflow-hidden` (کارت بلند دیگر بریده نمی‌شود) قرار می‌دهد. راستی‌آزمایی اسکرین‌شات: پنل کاملاً مرئی، بدون هم‌پوشانی.
+- **خطای انگلیسیِ ورود:** `login/page.tsx` به‌جای `err.message` خام از `apiErrorMessage` استفاده می‌کند؛ ۴۰۱ اکنون «ورود ناموفق بود؛ اطلاعات ورود را بررسی کنید» است.
+- **توست تیره و RTL:** استایل پیش‌فرض sonner (تزریق‌شده آخر) کلاس‌های Tailwind را می‌شکست و توست در تم تیره سفید بود؛ `ThemedToaster` با `theme={resolvedTheme}` از next-themes و `dir="rtl"` اضافه شد (فارسی درست، آیکن «!» سمت راست).
+- **سقف رمز عبور ثبت‌نام:** فرم `min(6)` داشت ولی بک‌اند (`RegisterRequest`) ۸ + حرف + رقم می‌خواهد؛ فرم اکنون همان سیاست را با ثابت‌های مشترک `PASSWORD_LENGTH_MESSAGE`/`PASSWORD_PATTERN_MESSAGE` اعمال می‌کند و املای ناسازگار (۶) حذف شد.
+- **نقطهٔ یتیم در هیرو لندینگ:** «.» انتهای جمله پس از span LTR در خط جدا می‌افتاد؛ حذف شد.
+- **عملکرد بک‌اند:** ۳۳ مورد `lazy="selectin"` از روابط حذف شد — `GET /users` پیش‌تر چک‌این/پرداخت/اعلان/هدف/برنامهٔ همهٔ کاربران را eager می‌خواند. دسترسی‌ها اکنون lazy-در-صورت-نیاز داخل همان session هستند؛ همهٔ endpointها ۲۰۰ و ۲۳۶ تست سبز. (`UserCreate` هنوز min_length=6 برای رمز کارکنان دارد — عمدی ماند؛ تغییر آن جریان کار کارکنان را می‌شکند.)
+- **observability بک‌اند:** `RequestLoggingMiddleware` (ASGI خالص، بدون BaseHTTPMiddleware) + `logging.basicConfig` با تنظیم `LOG_LEVEL` (لاگ قبلاً بی‌هندلر بود و هیچ‌جا نمی‌افتاد!). لاگ زنده: `GET /api/v1/branches -> 401 (2 ms)`.
+- **آسیب‌پذیری‌های وابستگی:** `npm audit fix` (با cache جایگزین به‌دلیل کش ناسالم `~/.npm`): ۳۲ → ۸ (۰ critical، ۰ high از ۱۸/۳ قبلی). ۷ باقی‌مانده از زنجیرهٔ dev-only typescript-eslint/minimatch و ۱ high از zod (<4.6.6) است که ترقیه فقط با zod@4 (breaking) ممکن است — برای فرانت خالص (اعتبارسنجی ورودی فرم در مرورگر) اثر عملی ندارد و با مهاجرت zod v4 در نشست بعدی بسته می‌شود.
+- **راستی‌آزمایی زنده (بک‌اند + مرورگر واقعی):** بک‌اند روی ۸۰۰۰ با دیتابیس آزمون `/tmp/lumi_e2e/app.db`، فرانت با build تولیدی روی ۳۰۰۰. سقف جلسه در سرور زنده: چک‌این ۶ ساعت قبل → sweep آن را روی ۲۴۰ دقیقه بست و چک‌این دوم بلافاصله موفق بود. تمام endpointهای admin/coach/athlete با توست واقعی ۲۰۰. دسکتاپ: forgot/register/login/landing همگی با اسکرین‌شات تأیید شدند (چیدمان، پیام‌های فارسی، توست تیره RTL، ورودی‌های full-width، بدون خطای کنسول و CSP violation).
+- **بررسی‌ها:** `pytest` → ۲۳۶ passed, 4 xfailed؛ `vitest` → ۳۵ فایل، **۲۸۷ تست**؛ `tsc --noEmit`، `eslint --max-warnings=0` و `next build` با کد خروجی ۰.
 
 ## 📁 فایل‌های تغییریافته
-- `backend/app/config.py` (`MAX_WORKOUT_HOURS=4`)، `backend/app/routers/checkins.py` (`close_stale_sessions` + `_capped_checkout`)
-- `backend/tests/test_checkin_workflow.py` (جدید)، `backend/tests/test_attendance_timezones.py`، `backend/tests/conftest.py` (فیکسچر `max_workout_hours`)
-- `apps/web/src/components/ui/Select.tsx` (انیمیشن خروج)
-- `apps/web/src/lib/utils.ts` + `utils.test.ts` (`formatElapsedClock`، `formatWorkoutMinutes`)
-- `apps/web/src/lib/mock-service.ts` (سweep + سقف خروج)
-- `apps/web/src/app/admin/desk/page.tsx`، `apps/web/src/app/admin/checkins/page.tsx`، `apps/web/src/app/admin/members/[id]/page.tsx`
-- `apps/web/src/app/athlete/checkin/page.tsx`، `apps/web/src/app/athlete/membership/page.tsx`، `apps/web/src/app/athlete/history/page.tsx`، `apps/web/src/app/athlete/history/HistoryDetails.tsx`
+- `backend/app/models.py` (حذف lazy="selectin")، `backend/app/main.py` (لاگ درخواست + basicConfig)، `backend/app/config.py` (`LOG_LEVEL`)
+- `apps/web/src/components/auth/AuthLayout.tsx`، `apps/web/src/app/auth/{login,register}/page.tsx`، `apps/web/src/app/providers.tsx`، `apps/web/src/app/page.tsx`
+- `apps/web/src/components/twilight/capsule-chart-data.ts` + تست آن، `apps/web/src/app/athlete/calendar/{calendar-utils.ts,page.tsx,calendar-utils.test.ts}`
+- `apps/web/package.json` + `package-lock.json` (حذف zustand؛ `npm audit fix`)
 - `.context/STATE.md`، `.context/SESSION_LOG.md`
 
 ## 🎯 تسک دقیق بعدی
-۱) راستی‌آزمایی مرورگری سقف جلسه و تایمر زنده (چک‌این → ۴ ساعت → ورود بعدی بدون خطا؛ تایمر `admin/desk` هر ثانیه). ۲) گروه‌بندی روزِ تقویم (`calendar-utils.ts` و `capsule-chart-data.ts` هنوز `new Date(checkInTime)` می‌خوانند؛ جلسهٔ ۰۰:۳۰ محلی روی روز قبل می‌افتد). ۳) باقی‌مانده‌های P2: CSP با nonce، حذف `lazy="selectin"`، observability، حذف `zustand`. ۴) ۲۹ آسیب‌پذیری وابستگی گزارش‌شدهٔ GitHub (۳ critical).
+۱) مهاجرت zod v4 برای بستن آخرین advisory high (تغییر breaking: API با `@hookform/resolvers/zod`). ۲) CSP با nonce در یک نشست اختصاصی: نیازمند رندر دینامیک همهٔ ~۳۰ صفحهٔ استاتیک (`connection()` در هر صفحه) و پاسخ به اسکریپت inline سراسری next-themes — با A/B روی FCP (پروژه به FCP حساس است؛ ببینید گزارش FCP قبلی). ۳) بازسازی `graphify-out` روی کامیت جدید. ۴) بررسی `UserCreate.password` (min_length=6 بدون سیاست) برای هم‌راستا کردن با سیاست سراسری. ۵) مهاجرت proxy.ts برای Next 16 (middleware.ts deprecated؛ فعلاً از آن استفاده نمی‌کنیم).
 
 ## 🧠 تصمیمات فنی و چرایی
-- **سقف روی خروج صریح:** بدون این، «سقف جلسه» بسته به مسیر بستن، دو مدت متفاوت برای یک رکورد ثبت می‌کرد؛ sweep و خروج دستی حالا هر دو روی `check_in + cap` همگرا می‌شوند.
-- **`parseApiDate` در فیلتر/مرتب‌سازی روز:** بک‌اند UTC-naive ذخیره می‌کند؛ خواندن به‌عنوان محلی، جلسات ابتدای روز محلی را به دیروز می‌برد و در صفحه‌های «حضور امروز» گم می‌کرد. فقط نمایش‌ها اصلاح شد؛ مدل داده و API دست‌نخورده ماند.
-- **قفل همگام‌سازی:** نشست قبلی («buffy») قفل `.context/LOCK` را رها نکرده بود؛ قفل کهنه با `start freebuff` بازتملک شد.
-- **`graphify-out/*` و `.serena/*` و `next-env.d.ts` همچنان خارج از کامیت** (طبق تصمیم نشست‌های قبلی).
+- **چرا CSP با nonce اجرا نشد:** در Next 16، nonce یعنی رندر دینامیکِ هر صفحه؛ ~۳۰ صفحهٔ استاتیک با `output: standalone` و LCP حساس (A/B قبلی inlineCss) دینامیک می‌شدند، و اسکریپت inline سراسری next-themes نیاز به پشتیبانی nonce دارد. با policy فعلی (`script-src 'self' 'unsafe-inline'`) منشأ اسکریپت‌ها محدود است؛ اجرای نصفه‌و‌نیمه ریسک شکستن کل محصول را داشت. طرح کامل در «تسک بعدی» ثبت شد.
+- **حذف eager-load به‌جای انتخابی:** روابط `User` تقریباً هرگز سریالایز نمی‌شوند (فقط `Conversation.athlete/coach` در messages خوانده می‌شود که lazy-load سالم است)؛ حذف کلی رفتار API را عوض نمی‌کند و N+1 فقط جایی رخ می‌دهد که واقعاً به رابطه نیاز باشد. اگر بعداً endpoint سنگین پیدا شد، با `selectinload` هدف‌مند برش می‌گردد.
+- **توست:** به‌جای جنگ specificity با CSS تزریقی sonner، `theme` رسمی آن پاس داده شد؛ `dir="rtl"` هم ترتیب کلمات فارسی و جای آیکن را اصلاح کرد.
+- **`npm audit fix` بدون breaking:** `--force` (zod@4) اجرا نشد؛ ۸ باقی‌مانده مستند و برنامهٔ بسته‌شدن دارد.
 
 ## ⚠️ نکات حساس و موانع
-- راستی‌آزمایی مرورگری این نشست انجام نشد؛ اعتبارسنجی با تست‌های خودکار (بک‌اند/فرانت) و بازخوانی دقیق کد انجام شده است.
-- سرویس‌های زنده از نشست قبلی ممکن است هنوز بالا باشند (بک‌اند `127.0.0.1:8000`، فرانت `127.0.0.1:3000`)؛ کد بک‌اند این نشست تغییر کرده و سروِسuvicorn بدون reload قدیمی است — برای تست مرورگری باید ری‌استارت شود.
-- دیتابیس آزمون `/tmp/lumi_e2e/app.db`؛ `backend/gymapp.db` دست‌نخورده. تصاویر `.context/*.png` کامیت نمی‌شوند.
-- GitHub پس از پوش قبلی ۲۹ آسیب‌پذیری وابستگی (۳ critical) گزارش کرده که رسیدگی‌نشده باقی است.
+- دیتابیس واقعی `backend/gymapp.db` دست‌نخورده؛ راستی‌آزمایی روی `/tmp/lumi_e2e/app.db` بود. سرورهای پس‌زمینه در پایان نشست متوقف شدند.
+- کش npm سراسری (`~/.npm`) فایل‌های root-owned دارد (`EPERM`)؛ نصب‌ها با `--cache /tmp/npm-cache-freemilk` اجرا شد. کاربر می‌تواند با `sudo chown -R 501:20 ~/.npm` آن را دائمی کند.
+- `next dev` در این محیط با خطای Turbopack «unable to start FSEvent stream» متوقف می‌شود (محدودیت sandbox، نه کد)؛ به‌جای آن `next build` + `next start` استفاده شد.
+- Next از 16.3.8 به 16.4.6 و تعدادی وابستگی dev تازه شد (همهٔ تست‌ها سبز).
+- ثبت‌نام اکنون «۸ کاراکتر + حرف + رقم» می‌خواهد؛ هر متن/مستند قدیمی که ۶ می‌گوید منسوخ است.

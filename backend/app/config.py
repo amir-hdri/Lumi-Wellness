@@ -1,3 +1,4 @@
+import logging
 import os
 
 from pydantic import Field
@@ -20,6 +21,11 @@ class Settings(BaseSettings):
 
     # Environment toggle — controls seeding and error detail in responses
     ENVIRONMENT: str = "development"
+
+    # Root logging level for the app logger ("DEBUG", "INFO", "WARNING", ...).
+    # The request log (method, path, status, duration) is written at INFO, so
+    # WARNING silences it.
+    LOG_LEVEL: str = "INFO"
 
     # Longest plausible training session. A member who scans in and forgets to
     # scan out otherwise stays "inside" forever: the next scan is refused as a
@@ -68,6 +74,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
+
+    @property
+    def log_level(self) -> int:
+        return getattr(logging, self.LOG_LEVEL.strip().upper(), logging.INFO)
 
 
 settings = Settings()

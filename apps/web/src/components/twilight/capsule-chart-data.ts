@@ -1,4 +1,4 @@
-import { formatPersianNumber } from "@/lib/utils";
+import { formatPersianNumber, parseApiDate } from "@/lib/utils";
 
 export interface CapsuleCheckIn {
   checkInTime: string;
@@ -42,8 +42,8 @@ function sessionMinutes(checkIn: CapsuleCheckIn): number | null {
   const explicit = Number(checkIn.durationMinutes);
   if (Number.isFinite(explicit) && explicit > 0) return Math.round(explicit);
   if (!checkIn.checkOutTime) return null;
-  const start = new Date(checkIn.checkInTime).getTime();
-  const end = new Date(checkIn.checkOutTime).getTime();
+  const start = parseApiDate(checkIn.checkInTime).getTime();
+  const end = parseApiDate(checkIn.checkOutTime).getTime();
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
   return Math.round((end - start) / 60000);
 }
@@ -63,7 +63,7 @@ export function buildCapsuleDays(
   for (const checkIn of checkIns ?? []) {
     const minutes = sessionMinutes(checkIn);
     if (minutes === null) continue;
-    const start = new Date(checkIn.checkInTime);
+    const start = parseApiDate(checkIn.checkInTime);
     if (!Number.isFinite(start.getTime())) continue;
     const key = dayKey(start);
     const bucket = buckets.get(key);

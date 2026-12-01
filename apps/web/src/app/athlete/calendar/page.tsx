@@ -9,7 +9,7 @@ import {
 } from "date-fns-jalali";
 import { ChevronLeft, ChevronRight, Dumbbell } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { cn, formatPersianNumber } from "@/lib/utils";
+import { cn, formatPersianNumber, parseApiDate } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCheckIns } from "@/hooks/use-api";
 import { Loading, ErrorDisplay } from "@/components/ui/DataState";
@@ -48,7 +48,7 @@ export default function CalendarPage() {
   }, [data, displayedMonth]);
 
   const todayCheckinCount = (data?.data || []).filter((checkin) =>
-    isSameDay(new Date(checkin.checkInTime), today)
+    isSameDay(parseApiDate(checkin.checkInTime), today)
   ).length;
 
   if (isLoading) return <Loading />;

@@ -1,6 +1,6 @@
 import { addMonths, format, getDate, getDaysInMonth, isSameMonth, startOfMonth } from "date-fns-jalali";
 import { faIR } from "date-fns-jalali/locale";
-import { formatPersianNumber } from "@/lib/utils";
+import { formatPersianNumber, parseApiDate } from "@/lib/utils";
 
 export function getJalaliMonth(date: Date) {
   const firstDay = startOfMonth(date);
@@ -21,7 +21,9 @@ export function groupCheckinsByJalaliDay(checkInTimes: string[], displayedMonth:
   const days: Record<number, number> = {};
 
   checkInTimes.forEach((checkInTime) => {
-    const date = new Date(checkInTime);
+    // Naive UTC from the API; `new Date()` would bucket the first hours of the
+    // local day on the previous Jalali day.
+    const date = parseApiDate(checkInTime);
     if (isSameMonth(date, displayedMonth)) {
       const day = getDate(date);
       days[day] = (days[day] || 0) + 1;

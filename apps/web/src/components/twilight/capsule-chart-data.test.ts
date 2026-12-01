@@ -123,6 +123,21 @@ describe("buildCapsuleDays", () => {
 
     expect(days.map((day) => day.key)).toEqual(["2026-11-01"]);
   });
+
+  it("buckets the naive UTC spelling and the Z spelling of one instant together", () => {
+    // The API stores naive UTC. Reading "T21:00:00" as the device's local time
+    // (the old behaviour) pushes a late-evening UTC entry onto the next local
+    // day, so the same session rendered twice on two different capsules.
+    const checkIns = [
+      { checkInTime: "2026-10-31T21:00:00", checkOutTime: "2026-10-31T22:00:00", durationMinutes: null },
+      { checkInTime: "2026-10-31T21:00:00Z", checkOutTime: "2026-10-31T22:00:00Z", durationMinutes: null },
+    ];
+
+    const days = buildCapsuleDays(checkIns, NOW);
+
+    expect(days).toHaveLength(1);
+    expect(days[0]).toMatchObject({ sessions: 2, minutes: 120 });
+  });
 });
 
 describe("capsulePercent", () => {

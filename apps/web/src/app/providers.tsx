@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, ReactNode, lazy, Suspense } from "react";
 import { MotionConfig } from "framer-motion";
+import { useTheme } from "next-themes";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "sonner";
@@ -15,6 +16,34 @@ const ReactQueryDevtools =
     : lazy(() =>
         import("@tanstack/react-query-devtools").then((m) => ({ default: m.ReactQueryDevtools }))
       );
+
+function ThemedToaster() {
+  // Sonner ships a light-styled default stylesheet that outranks the Tailwind
+  // classes passed below (equal specificity; sonner's stylesheet is injected
+  // last). Without an explicit theme the toast stays white in the dark theme;
+  // passing the resolved theme flips sonner's built-in dark palette instead.
+  // It lives inside <ThemeProvider>, so useTheme sees the real value.
+  const { resolvedTheme } = useTheme();
+  return (
+    <Toaster
+      theme={resolvedTheme === "light" ? "light" : "dark"}
+      dir="rtl"
+      position="bottom-center"
+      expand
+      visibleToasts={5}
+      toastOptions={{
+        classNames: {
+          toast:
+            "rounded-2xl border border-border bg-popover/95 text-foreground shadow-2xl shadow-scrim/50 backdrop-blur-md",
+          description: "text-muted-foreground",
+          actionButton: "bg-primary-solid text-primary-foreground",
+          cancelButton: "bg-muted text-foreground",
+          closeButton: "text-muted-foreground",
+        },
+      }}
+    />
+  );
+}
 
 export function Providers({ children }: Readonly<{ children: ReactNode }>) {
   const [queryClient] = useState(
@@ -39,21 +68,7 @@ export function Providers({ children }: Readonly<{ children: ReactNode }>) {
       <QueryClientProvider client={queryClient}>
           <AuthProvider>{children}</AuthProvider>
           <RouteTitle />
-          <Toaster
-            position="bottom-center"
-            expand
-            visibleToasts={5}
-            toastOptions={{
-              classNames: {
-                toast:
-                  "rounded-2xl border border-border bg-popover/95 text-foreground shadow-2xl shadow-scrim/50 backdrop-blur-md",
-                description: "text-muted-foreground",
-                actionButton: "bg-primary-solid text-primary-foreground",
-                cancelButton: "bg-muted text-foreground",
-                closeButton: "text-muted-foreground",
-              },
-            }}
-          />
+          <ThemedToaster />
           <Suspense fallback={null}>
             <ReactQueryDevtools initialIsOpen={false} />
           </Suspense>

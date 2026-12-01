@@ -12,7 +12,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { CtaButton } from "@/components/twilight/controls";
 import { ArrowRight } from "lucide-react";
-import { apiErrorMessage, homeForRole } from "@/components/auth/auth-helpers";
+import { apiErrorMessage, homeForRole, PASSWORD_LENGTH_MESSAGE, PASSWORD_PATTERN_MESSAGE } from "@/components/auth/auth-helpers";
 import { validateIranianPhone } from "@/lib/utils";
 
 const registerSchema = z
@@ -21,7 +21,13 @@ const registerSchema = z
     lastName: z.string().min(1, "نام خانوادگی را وارد کنید").max(50),
     email: z.string().min(1, "ایمیل را وارد کنید").email("ایمیل نامعتبر است"),
     phone: z.string().min(1, "شماره موبایل را وارد کنید").refine((val) => validateIranianPhone(val), "شماره موبایل نامعتبر است"),
-    password: z.string().min(6, "رمز عبور باید حداقل ۶ کاراکتر باشد"),
+    // Mirrors the server's policy (schemas.py: min 8 chars, ≥1 letter, ≥1
+    // digit). The old min(6) let a valid-looking form reach a 422 the client
+    // then reported as a generic failure.
+    password: z
+      .string()
+      .min(8, PASSWORD_LENGTH_MESSAGE)
+      .refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), PASSWORD_PATTERN_MESSAGE),
     confirmPassword: z.string().min(1, "تکرار رمز عبور را وارد کنید"),
     branchId: z.string().optional(),
     acceptTerms: z.boolean().refine((accepted) => accepted, "پذیرش قوانین الزامی است"),
@@ -34,7 +40,7 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 const inputClassName =
-  "h-11 rounded-xl border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none";
+  "h-11 w-full rounded-xl border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none";
 const labelClassName = "mb-2 block text-xs text-muted-foreground";
 
 function Field({

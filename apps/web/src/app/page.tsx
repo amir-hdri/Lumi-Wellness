@@ -100,7 +100,7 @@ function HeroSection() {
           <span className="block">حرکت، قدرت،</span>
           <span className="block text-blush-fixed">نسخه بهتر تو</span>
         </h1>
-        <p className="mx-auto mt-6 max-w-lg text-sm leading-8 text-logo-ink-inverse/85 sm:text-base">برنامه تمرینی شخصی، ارتباط با مربی و پیگیری پیشرفت؛ همه در <span dir="ltr" className="inline-block whitespace-nowrap">Lumi Wellness</span>.</p>
+        <p className="mx-auto mt-6 max-w-lg text-sm leading-8 text-logo-ink-inverse/85 sm:text-base">برنامه تمرینی شخصی، ارتباط با مربی و پیگیری پیشرفت؛ همه در <span dir="ltr" className="inline-block whitespace-nowrap">Lumi Wellness</span></p>
         <div className="mx-auto mt-8 flex max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">
           <CtaButton asChild className="sm:w-auto sm:min-w-40"><Link href="/auth/register">ثبت‌نام ورزشکار</Link></CtaButton>
           <CtaButton asChild variant="outline" className="border-logo-ink-inverse/30 bg-transparent text-logo-ink-inverse shadow-none hover:bg-logo-ink-inverse/10 sm:w-auto sm:min-w-40"><Link href="/auth/login">ورود اعضا</Link></CtaButton>

@@ -13,7 +13,7 @@ import { LumiLogo } from "@/components/ui/LumiLogo";
 import { fadeIn, scaleIn } from "@/lib/motion";
 import { StaggerContainer, StaggerItem } from "@/components/animations/Stagger";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { homeForRole, panelLabelForRole } from "@/components/auth/auth-helpers";
+import { homeForRole, panelLabelForRole, apiErrorMessage } from "@/components/auth/auth-helpers";
 import { USE_MOCK } from "@/hooks/api-source";
 
 const inputClassName =
@@ -73,7 +73,9 @@ function SignInContent() {
       toast.success(`خوش آمدی — ${panelLabelForRole(signedIn.role)}`);
       router.replace(homeForRole(signedIn.role));
     } catch (err) {
-      const message = err instanceof Error ? err.message : "ورود ناموفق بود";
+      // apiErrorMessage keeps Axios's raw "Request failed with status code
+      // 401" (and any untranslated backend sentence) out of the Persian UI.
+      const message = apiErrorMessage(err, "ورود ناموفق بود؛ اطلاعات ورود را بررسی کنید");
       setSubmitError(message);
       toast.error(message);
     }

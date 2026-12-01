@@ -44,18 +44,18 @@ class User(Base):
     # invalidates every access and refresh token issued before the logout.
     token_version = Column(Integer, default=0, nullable=False, server_default="0")
 
-    branch = relationship("Branch", foreign_keys=[branch_id], back_populates="users", lazy="selectin")
-    memberships = relationship("Membership", back_populates="user", lazy="selectin")
+    branch = relationship("Branch", foreign_keys=[branch_id], back_populates="users")
+    memberships = relationship("Membership", back_populates="user")
     training_programs_athlete = relationship(
-        "TrainingProgram", foreign_keys="TrainingProgram.athlete_id", back_populates="athlete", lazy="selectin"
+        "TrainingProgram", foreign_keys="TrainingProgram.athlete_id", back_populates="athlete"
     )
     training_programs_coach = relationship(
-        "TrainingProgram", foreign_keys="TrainingProgram.coach_id", back_populates="coach", lazy="selectin"
+        "TrainingProgram", foreign_keys="TrainingProgram.coach_id", back_populates="coach"
     )
-    goals = relationship("Goal", foreign_keys="Goal.athlete_id", back_populates="athlete", lazy="selectin")
-    checkins = relationship("CheckIn", back_populates="user", lazy="selectin")
-    payments = relationship("Payment", back_populates="user", lazy="selectin")
-    notifications = relationship("Notification", back_populates="user", lazy="selectin")
+    goals = relationship("Goal", foreign_keys="Goal.athlete_id", back_populates="athlete")
+    checkins = relationship("CheckIn", back_populates="user")
+    payments = relationship("Payment", back_populates="user")
+    notifications = relationship("Notification", back_populates="user")
 
 
 class Branch(Base):
@@ -71,10 +71,10 @@ class Branch(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
     updated_at = Column(DateTime, default=_utcnow_naive, onupdate=_utcnow_naive)
 
-    users = relationship("User", foreign_keys="User.branch_id", back_populates="branch", lazy="selectin")
-    membership_plans = relationship("MembershipPlan", back_populates="branch", lazy="selectin")
-    memberships = relationship("Membership", back_populates="branch", lazy="selectin")
-    checkins = relationship("CheckIn", back_populates="branch", lazy="selectin")
+    users = relationship("User", foreign_keys="User.branch_id", back_populates="branch")
+    membership_plans = relationship("MembershipPlan", back_populates="branch")
+    memberships = relationship("Membership", back_populates="branch")
+    checkins = relationship("CheckIn", back_populates="branch")
 
 
 class MembershipPlan(Base):
@@ -93,8 +93,8 @@ class MembershipPlan(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
     updated_at = Column(DateTime, default=_utcnow_naive, onupdate=_utcnow_naive)
 
-    branch = relationship("Branch", back_populates="membership_plans", lazy="selectin")
-    memberships = relationship("Membership", back_populates="plan", lazy="selectin")
+    branch = relationship("Branch", back_populates="membership_plans")
+    memberships = relationship("Membership", back_populates="plan")
 
 
 class Membership(Base):
@@ -120,9 +120,9 @@ class Membership(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
     updated_at = Column(DateTime, default=_utcnow_naive, onupdate=_utcnow_naive)
 
-    user = relationship("User", back_populates="memberships", lazy="selectin")
-    plan = relationship("MembershipPlan", back_populates="memberships", lazy="selectin")
-    branch = relationship("Branch", back_populates="memberships", lazy="selectin")
+    user = relationship("User", back_populates="memberships")
+    plan = relationship("MembershipPlan", back_populates="memberships")
+    branch = relationship("Branch", back_populates="memberships")
 
 
 class Exercise(Base):
@@ -145,7 +145,7 @@ class Exercise(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
     updated_at = Column(DateTime, default=_utcnow_naive, onupdate=_utcnow_naive)
 
-    program_exercises = relationship("ProgramExercise", back_populates="exercise", lazy="selectin")
+    program_exercises = relationship("ProgramExercise", back_populates="exercise")
 
 
 class TrainingProgram(Base):
@@ -163,9 +163,9 @@ class TrainingProgram(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
     updated_at = Column(DateTime, default=_utcnow_naive, onupdate=_utcnow_naive)
 
-    athlete = relationship("User", foreign_keys=[athlete_id], back_populates="training_programs_athlete", lazy="selectin")
-    coach = relationship("User", foreign_keys=[coach_id], back_populates="training_programs_coach", lazy="selectin")
-    exercises = relationship("ProgramExercise", back_populates="program", lazy="selectin", cascade="all, delete-orphan")
+    athlete = relationship("User", foreign_keys=[athlete_id], back_populates="training_programs_athlete")
+    coach = relationship("User", foreign_keys=[coach_id], back_populates="training_programs_coach")
+    exercises = relationship("ProgramExercise", back_populates="program", cascade="all, delete-orphan")
 
 
 class ProgramExercise(Base):
@@ -187,8 +187,8 @@ class ProgramExercise(Base):
     actual_reps = Column(String, nullable=True)
     actual_weight = Column(Float, nullable=True)
 
-    program = relationship("TrainingProgram", back_populates="exercises", lazy="selectin")
-    exercise = relationship("Exercise", back_populates="program_exercises", lazy="selectin")
+    program = relationship("TrainingProgram", back_populates="exercises")
+    exercise = relationship("Exercise", back_populates="program_exercises")
 
 
 class Goal(Base):
@@ -209,8 +209,8 @@ class Goal(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
     updated_at = Column(DateTime, default=_utcnow_naive, onupdate=_utcnow_naive)
 
-    athlete = relationship("User", foreign_keys=[athlete_id], back_populates="goals", lazy="selectin")
-    coach = relationship("User", foreign_keys=[coach_id], lazy="selectin")
+    athlete = relationship("User", foreign_keys=[athlete_id], back_populates="goals")
+    coach = relationship("User", foreign_keys=[coach_id])
 
 
 class CheckIn(Base):
@@ -228,8 +228,8 @@ class CheckIn(Base):
     session_deducted = Column(Boolean, default=False)
     created_at = Column(DateTime, default=_utcnow_naive)
 
-    user = relationship("User", back_populates="checkins", lazy="selectin")
-    branch = relationship("Branch", back_populates="checkins", lazy="selectin")
+    user = relationship("User", back_populates="checkins")
+    branch = relationship("Branch", back_populates="checkins")
 
 
 class Payment(Base):
@@ -248,7 +248,7 @@ class Payment(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
     updated_at = Column(DateTime, default=_utcnow_naive, onupdate=_utcnow_naive)
 
-    user = relationship("User", back_populates="payments", lazy="selectin")
+    user = relationship("User", back_populates="payments")
 
 
 class Notification(Base):
@@ -267,7 +267,7 @@ class Notification(Base):
     action_url = Column(String, nullable=True)
     created_at = Column(DateTime, default=_utcnow_naive)
 
-    user = relationship("User", back_populates="notifications", lazy="selectin")
+    user = relationship("User", back_populates="notifications")
 
 
 class Conversation(Base):
@@ -290,8 +290,8 @@ class Conversation(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
     updated_at = Column(DateTime, default=_utcnow_naive, onupdate=_utcnow_naive)
 
-    athlete = relationship("User", foreign_keys=[athlete_id], lazy="selectin")
-    coach = relationship("User", foreign_keys=[coach_id], lazy="selectin")
+    athlete = relationship("User", foreign_keys=[athlete_id])
+    coach = relationship("User", foreign_keys=[coach_id])
     # NOTE: deliberately lazy="select" — a conversation list must not drag in
     # every message of every thread.
     messages = relationship(
@@ -318,7 +318,7 @@ class Message(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
 
     conversation = relationship("Conversation", back_populates="messages")
-    sender = relationship("User", foreign_keys=[sender_id], lazy="selectin")
+    sender = relationship("User", foreign_keys=[sender_id])
 
 
 class PasswordResetToken(Base):
@@ -338,7 +338,7 @@ class PasswordResetToken(Base):
     used_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=_utcnow_naive)
 
-    user = relationship("User", foreign_keys=[user_id], lazy="selectin")
+    user = relationship("User", foreign_keys=[user_id])
 
 
 class DailyReadiness(Base):

@@ -25,7 +25,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, showLogo = true }: AuthLayoutProps) {
   return (
-    <main id="main" className="relative flex min-h-svh flex-col overflow-hidden bg-background lg:flex-row lg:items-center lg:justify-end lg:p-10">
+    <main id="main" className="relative flex min-h-svh flex-col overflow-x-hidden bg-background lg:flex-row lg:items-center lg:justify-start lg:p-10">
       {/* Side scenic panel — GymBackdrop + copy (desktop) */}
       <div className="absolute inset-y-0 left-0 hidden w-[56%] overflow-hidden lg:block">
         <GymBackdrop className="absolute inset-0" />
@@ -59,9 +59,13 @@ export function AuthLayout({ children, showLogo = true }: AuthLayoutProps) {
       </div>
 
       {/* Soft cream glow behind the card (monochrome, desktop) */}
-      <div className="pointer-events-none absolute left-[7%] top-1/2 hidden h-[400px] w-[400px] -translate-y-1/2 rounded-full bg-primary/[0.04] blur-[100px] lg:block" />
+      <div className="pointer-events-none absolute right-[7%] top-1/2 hidden h-[400px] w-[400px] -translate-y-1/2 rounded-full bg-primary/[0.04] blur-[100px] lg:block" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[440px] flex-1 flex-col px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] sm:justify-center lg:mx-0 lg:ml-[7%] lg:mr-[7%] lg:flex-none lg:px-0 lg:py-0">
+      {/* justify-start = the physical right edge in RTL: the scenic panel owns
+          the left 56%, the form card sits opposite it. justify-end put the card
+          on top of the panel's headline and left the right half of the screen
+          empty. The right-side margin is what keeps the 7% breathing room. */}
+      <div className="relative z-10 mx-auto flex w-full max-w-[440px] flex-1 flex-col px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] sm:justify-center lg:mx-0 lg:me-0 lg:mr-[7%] lg:flex-none lg:px-0 lg:py-0">
         {showLogo && (
           <div className="mb-6 flex items-center justify-center lg:justify-start">
             <div className="flex flex-col items-center gap-1.5 lg:items-start">
