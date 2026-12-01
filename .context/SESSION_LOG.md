@@ -237,3 +237,9 @@
 - **راستی‌آزمایی:** `pytest` → ۲۳۶ passed, 4 xfailed؛ `vitest` → ۳۵ فایل، ۲۸۷ تست؛ `tsc`، `eslint --max-warnings=0` و `next build` صفر. زنده: بک‌اند ۸۰۰۰ (دیتابیس آزمون) + فرانت build تولیدی ۳۰۰۰؛ سقف جلسه روی سرور واقعی (چک‌این ۶ ساعته → sweep روی ۲۴۰ دقیقه، چک‌این دوم موفق)؛ تمام endpointهای admin ۲۰۰؛ دسکتاپ forgot/register/login/landing با اسکرین‌شات (چیدمان درست، پیام فارسی، توست تیره RTL، ورودی full-width، کنسول بدون خطا و CSP violation). `next dev` در sandbox با خطای Turbopack FSEvent می‌میرد؛ با build + start جایگزین شد. CSP با nonce عمداً اجرا نشد (نیازمند دینامیک‌کردن ~۳۰ صفحهٔ استاتیک + پشتیبانی اسکریپت inline سراسری next-themes؛ طرح در STATE ثبت شد).
 - **فایل‌های تغییریافته:** `backend/app/{models.py,main.py,config.py}`، `apps/web/src/components/auth/AuthLayout.tsx`، `apps/web/src/app/auth/{login,register}/page.tsx`، `apps/web/src/app/providers.tsx`، `apps/web/src/app/page.tsx`، `apps/web/src/components/twilight/capsule-chart-data.ts` (+تست)، `apps/web/src/app/athlete/calendar/{calendar-utils.ts,page.tsx,calendar-utils.test.ts}`، `apps/web/package.json`، `package-lock.json`، `.context/STATE.md`، `.context/SESSION_LOG.md`
 - **تسک پیشنهادی بعدی:** مهاجرت zod v4 (آخرین high)؛ نشست اختصاصی CSP-nonce؛ بازسازی `graphify-out`؛ هم‌راستاسازی `UserCreate.password`؛ مهاجرت middleware.ts → proxy.ts.
+
+## [2026-12-01T22:12:36.666099] Agent: freebuff
+- **خلاصه کار:** بستن فهرست مشکلات باز: چیدمان auth دسکتاپ، UTC، توست، سیاست رمز، eager-load، observability، آسیب‌پذیری‌ها
+- **فایل‌های تغییریافته:** none
+- **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
+---
