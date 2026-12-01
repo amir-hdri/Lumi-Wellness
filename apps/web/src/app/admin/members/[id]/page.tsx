@@ -68,6 +68,9 @@ export default function MemberProfilePage() {
   const coachId = (programsData?.data ?? []).find((p) => p.athleteId === member.id)?.coachId;
   const coach = (usersData?.data ?? []).find((u) => u.id === coachId);
   const coachName = coach ? `${coach.firstName} ${coach.lastName}` : null;
+  // "عضویت از" is the day the term starts. The account's creation date is the
+  // fallback for a member with no term on file, not a stand-in for this field.
+  const membershipStart = formatDate(membership?.startDate ?? member.createdAt);
 
   return (
     <PageShell>
@@ -109,11 +112,11 @@ export default function MemberProfilePage() {
         <InfoRow icon={<Phone className="h-4 w-4" strokeWidth={1.75} />} label="تلفن" value={member.phone} ltr />
         <InfoRow icon={<Mail className="h-4 w-4" strokeWidth={1.75} />} label="ایمیل" value={member.email} ltr />
         <InfoRow icon={<Award className="h-4 w-4" strokeWidth={1.75} />} label="طرح اشتراک" value={planName ?? "—"} />
-        <InfoRow icon={<Calendar className="h-4 w-4" strokeWidth={1.75} />} label="عضویت از" value={formatDate(member.createdAt)} />
+        <InfoRow icon={<Calendar className="h-4 w-4" strokeWidth={1.75} />} label="عضویت از" value={membershipStart} />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <StatCard tone="blush" label="اشتراک" value={planName ?? "—"} suffix={formatDate(member.createdAt)} />
+        <StatCard tone="blush" label="اشتراک" value={planName ?? "—"} suffix={membershipStart} />
         <StatCard tone="blush" label="مربی" value={coachName ?? "—"} />
         <TwilightCard className="col-span-2 border-blush-solid/30 bg-blush/10">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">جلسات</span>

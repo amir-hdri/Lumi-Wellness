@@ -29,6 +29,22 @@ engine = create_engine(
     # Pool pre-ping for resilience
     pool_pre_ping=True,
 )
+
+
+if _resolved_url.startswith("sqlite"):
+    # SQLite ignores every FOREIGN KEY / ON DELETE clause unless this pragma is
+    # on for the connection. Without it the model's CASCADE/SET NULL rules are
+    # decorative here while Postgres would enforce them — deleting a user left
+    # orphaned rows and the same schema behaved differently after a migration.
+    from sqlalchemy import event
+
+    @event.listens_for(engine, "connect")
+    def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("PRAGMA foreign_keys=ON")
+        finally:
+            cursor.close()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

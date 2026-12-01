@@ -4,7 +4,8 @@ import {
   PASSWORD_PATTERN,
   PASSWORD_PATTERN_MESSAGE,
 } from "@/components/auth/auth-helpers";
-import { formatDate, validateIranianPhone } from "@/lib/utils";
+import { membershipDraftShape, validateMembershipDraft } from "@/lib/membership-draft";
+import { validateIranianPhone } from "@/lib/utils";
 import type { Notification, Payment, UserStatus } from "@/lib/types";
 import { USER_STATUS } from "./admin-data";
 
@@ -50,7 +51,10 @@ const newPasswordField = z
   .regex(PASSWORD_PATTERN, PASSWORD_PATTERN_MESSAGE);
 
 /**
- * Creating an account: identity plus the first password.
+ * Creating an account: identity, the first password, and — for an athlete — the
+ * optional first term (plan, membership date, period). The three membership
+ * fields stay blank on the coach and staff forms, and a blank plan validates as
+ * "no membership", so one schema serves every intake form.
  *
  * `status` is omitted on purpose — `POST /users` starts every account `active`
  * and ignores a status in the body, so offering the field would be a control
@@ -58,7 +62,8 @@ const newPasswordField = z
  */
 export const newUserSchema = identitySchema
   .omit({ status: true })
-  .extend({ password: newPasswordField });
+  .extend({ password: newPasswordField, ...membershipDraftShape })
+  .superRefine(validateMembershipDraft);
 
 export type NewUserFormData = z.infer<typeof newUserSchema>;
 
@@ -99,54 +104,6 @@ export const NOTIFICATION_TYPE_LABEL: Record<Notification["type"], string> =
     (labels, option) => ({ ...labels, [option.value]: option.label }),
     {} as Record<Notification["type"], string>
   );
-
-/* -------------------------------------------------------------------------- */
-/* Dates                                                                       */
-/* -------------------------------------------------------------------------- */
-
-const DATE_INPUT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
- * `YYYY-MM-DD` for `<input type="date">`, taken off the front of the stored
- * value rather than through `Date` — a UTC-midnight timestamp read in a
- * negative-offset timezone would otherwise land on the previous day.
- */
-export function toDateInput(value?: string | null): string {
-  if (!value) return "";
-  const head = value.slice(0, 10);
-  return DATE_INPUT_PATTERN.test(head) ? head : "";
-}
-
-/** Parses a date-input value as a *local* calendar date, so no offset shifts it. */
-export function parseDateInput(value: string): Date | null {
-  if (!DATE_INPUT_PATTERN.test(value)) return null;
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(year, month - 1, day);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-/** The Jalali reading of a date-input value, for the hint under the field. */
-export function jalaliHint(value: string): string | undefined {
-  const date = parseDateInput(value);
-  return date ? formatDate(date) : undefined;
-}
-
-function formatDateInput(date: Date): string {
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-export function addDaysToDateInput(value: string, days: number): string {
-  const date = parseDateInput(value);
-  if (!date) return "";
-  date.setDate(date.getDate() + days);
-  return formatDateInput(date);
-}
-
-export function todayDateInput(): string {
-  return formatDateInput(new Date());
-}
 
 /* -------------------------------------------------------------------------- */
 /* Misc                                                                        */

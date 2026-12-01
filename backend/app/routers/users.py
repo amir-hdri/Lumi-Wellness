@@ -4,7 +4,19 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, hash_password, require_roles
 from app.database import get_db
-from app.models import Branch, CheckIn, DailyReadiness, Goal, Membership, Notification, PasswordResetToken, User
+from app.models import (
+    Branch,
+    CheckIn,
+    DailyReadiness,
+    Goal,
+    Membership,
+    Message,
+    Notification,
+    PasswordResetToken,
+    Payment,
+    TrainingProgram,
+    User,
+)
 from app.responses import error_response, paginated_response, success_response
 from app.schemas import AdminUserCreate, PasswordSetRequest, UserResponse, UserRoleUpdate, UserStatusUpdate, UserUpdate
 
@@ -21,7 +33,8 @@ def list_users(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    # Athletes can only list themselves (privacy); coaches see athletes only
+    # Athletes can only list themselves (privacy); coaches see the athletes they
+    # coach plus the ones in their own branch — never the whole membership.
     if current_user.role == "athlete":
         return paginated_response(
             data=[UserResponse.model_validate(current_user).model_dump(by_alias=True)],
@@ -32,6 +45,16 @@ def list_users(
     if current_user.role == "coach":
         role = "athlete"
     query = db.query(User)
+    if current_user.role == "coach":
+        assigned = db.query(TrainingProgram.athlete_id).filter(
+            TrainingProgram.coach_id == current_user.id
+        )
+        # Own record, an athlete they coach, or an athlete of their branch —
+        # a coach has no business reading the whole gym's member directory.
+        scope = (User.id == current_user.id) | (User.id.in_(assigned))
+        if current_user.branch_id:
+            scope = scope | (User.branch_id == current_user.branch_id)
+        query = query.filter(scope)
     if role:
         query = query.filter(User.role == role)
     if status:
@@ -57,7 +80,8 @@ def get_user(user_id: str, db: Session = Depends(get_db), current_user: User = D
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         return error_response("User not found", 404)
-    # Athletes can only view themselves; coaches can view themselves + athletes
+    # Athletes can only view themselves; a coach may view an athlete they coach
+    # (or one in their own branch) and themselves — not every athlete's record.
     if current_user.role == "athlete" and user_id != current_user.id:
         return error_response("Insufficient permissions", 403)
     if (
@@ -66,6 +90,14 @@ def get_user(user_id: str, db: Session = Depends(get_db), current_user: User = D
         and user.role != "athlete"
     ):
         return error_response("Insufficient permissions", 403)
+    if current_user.role == "coach" and user_id != current_user.id:
+        coached = db.query(TrainingProgram).filter(
+            TrainingProgram.coach_id == current_user.id,
+            TrainingProgram.athlete_id == user.id,
+        ).first()
+        same_branch = bool(current_user.branch_id) and user.branch_id == current_user.branch_id
+        if not coached and not same_branch:
+            return error_response("Insufficient permissions", 403)
     return success_response(data=UserResponse.model_validate(user).model_dump(by_alias=True))
 
 
@@ -91,6 +123,9 @@ def update_user(
         if taken:
             return error_response("Email already registered", 409)
     update_data = req.model_dump(exclude_unset=True, by_alias=False)
+    # Stored addresses stay lowercase so login can use the unique index.
+    if update_data.get("email"):
+        update_data["email"] = update_data["email"].strip().lower()
     if req.branch_id is not None and not db.query(Branch).filter(Branch.id == req.branch_id).first():
         return error_response("Branch not found", 404)
     # Privilege-adjacent fields are staff-only even on self-updates, with one
@@ -182,7 +217,7 @@ def change_password(
 def create_user(
     req: AdminUserCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "receptionist")),
+    current_user: User = Depends(require_roles("admin", "receptionist", "coach")),
 ):
     normalized_email = req.email.strip()
     existing = db.query(User).filter(func.lower(User.email) == normalized_email.lower()).first()
@@ -193,20 +228,30 @@ def create_user(
         return error_response(f"Invalid role. Allowed: {', '.join(sorted(allowed_roles))}", 400)
     if current_user.role != "admin" and req.role != "athlete":
         return error_response("Only admins can create staff accounts", 403)
-    if req.branch_id is not None:
+    # A coach enrols athletes into their own branch only — the roster that coach
+    # can read is that branch (`GET /users`), so writing anywhere else would
+    # hand back an account they immediately cannot see or enrol.
+    branch_id = req.branch_id
+    if current_user.role == "coach":
+        if not current_user.branch_id:
+            return error_response("Your account has no branch to enrol athletes in", 400)
+        if req.branch_id is not None and req.branch_id != current_user.branch_id:
+            return error_response("Coaches can only create athletes in their own branch", 403)
+        branch_id = current_user.branch_id
+    if branch_id is not None:
         from app.models import Branch as _Branch
 
-        if not db.query(_Branch).filter(_Branch.id == req.branch_id).first():
+        if not db.query(_Branch).filter(_Branch.id == branch_id).first():
             return error_response("Branch not found", 404)
     user = User(
-        email=req.email,
+        email=req.email.strip().lower(),
         password_hash=hash_password(req.password),
         first_name=req.first_name,
         last_name=req.last_name,
         phone=req.phone or "",
         role=req.role,
         status=req.status,
-        branch_id=req.branch_id,
+        branch_id=branch_id,
     )
     db.add(user)
     db.commit()
@@ -228,6 +273,21 @@ def delete_user(
         return error_response("User not found", 404)
     if user.id == current_user.id:
         return error_response("Cannot delete your own account", 400)
+    # Accounts carrying financial or shared history are deactivated, not
+    # deleted: a payment must stay attributable to the person who made it, and a
+    # coaching thread is shared with the other party. Hard delete stays
+    # available for an account created by mistake, which is the only case with
+    # nothing to preserve (and the FK rules are now actually enforced).
+    if db.query(Payment).filter(Payment.user_id == user_id).count():
+        return error_response("Account has payment history; deactivate it instead", 409)
+    if (
+        db.query(TrainingProgram)
+        .filter((TrainingProgram.athlete_id == user_id) | (TrainingProgram.coach_id == user_id))
+        .count()
+    ):
+        return error_response("Account is part of training programs; deactivate it instead", 409)
+    if db.query(Message).filter(Message.sender_id == user_id).count():
+        return error_response("Account has message history; deactivate it instead", 409)
     # Cascade the user's directly-owned operational rows so no orphans
     # remain. Payments, training programs and messages are intentionally
     # kept: they are financial/historical/shared records with other parties,

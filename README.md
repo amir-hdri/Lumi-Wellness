@@ -179,7 +179,7 @@ Deployment):
 | Framework Preset | Next.js |
 | Build Command | `cd ../.. && npm run build --workspace=apps/web` (from `vercel.json`) |
 | Install Command | auto-detected — npm workspaces are installed from the repo root |
-| Node.js | 20.9+ (`engines.node` in the root `package.json`) |
+| Node.js | 22+ (`engines.node` in the root `package.json`) |
 
 Environment variables (Project → Settings → Environment Variables — set them for
 Production *and* Preview):
@@ -216,6 +216,11 @@ docker build -f apps/web/Dockerfile \
 docker run -p 3000:3000 lumi-web
 ```
 
+The image runs on Node 22, health-checks `GET /health`, and requires HTTPS
+origins by default. A self-host that is only reachable over plain HTTP has to
+opt in explicitly with `--build-arg ALLOW_HTTP_DEPLOY=true` — the build guard
+treats a plaintext origin as a deliberate decision, never a fallback.
+
 The image is a Next.js `standalone` build and the API origin is baked in at
 build time, for the same reason as on Vercel. `.dockerignore` keeps
 `.env.local`, `node_modules` and `.next` out of the build context — the dev
@@ -224,6 +229,13 @@ image.
 
 ## Known limitations
 
+- **Signing out revokes the session server-side.** `POST /auth/logout` takes the
+  refresh token being dropped and bumps the account's `token_version`, so every
+  access/refresh token issued before it stops validating (one logout signs the
+  account out everywhere). A logout sent without a token is a no-op.
+- **Deleting an account with history is refused (409).** Accounts with payments,
+  training programs or messages must be deactivated (`PATCH /users/{id}/status`)
+  instead, so the financial and shared records keep their owner.
 - **Password reset needs SMTP env to work in production.**
   `POST /api/v1/auth/forgot-password` sends a Persian reset mail when
   `SMTP_HOST`/`SMTP_FROM` are configured (SSL or STARTTLS, optional login).
@@ -248,7 +260,7 @@ spec is recorded under `## Deviations` in
 | `SECRET_KEY` | backend | — (required) |
 | `DATABASE_URL` | backend | `sqlite:///./gymapp.db` |
 | `ENVIRONMENT` | backend | `development` (`production` suppresses `devToken`) |
-| `SEED_DEMO_DATA` | backend | `false` (dev seeds by default; staging seeds only on opt-in) |
+| `SEED_DEMO_DATA` | backend | `false` (seeds only inside tests, or when set to `true`) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_FROM` / `SMTP_STARTTLS` / `SMTP_SSL` | backend | unset (password-reset mail) |
 | `FRONTEND_URL` | backend | reset-link base URL |
 | `TRUST_PROXY` | backend | `false` (honor `X-Forwarded-For` for rate limiting) |
@@ -289,9 +301,18 @@ Managers can create and edit member/coach accounts, assign and freeze membership
 review renewal requests, reconcile all five payment statuses, and download a
 text receipt or print one. Settings includes admin/reception accounts, including
 accounts promoted from another directory. Staff creation and changes to other
-staff accounts require admin access; reception can create and manage athletes.
-Account creation stores the initial password atomically, and identity validation
-rejects null required fields, invalid login emails/statuses and missing branches.
+staff accounts require admin access; reception can create and manage athletes,
+and a coach can create athletes in their own branch. Account creation stores the
+initial password atomically, and identity validation rejects null required
+fields, invalid login emails/statuses and missing branches.
+
+Adding an athlete may also file their first membership term in the same step:
+pick a plan (optional — an account with no term can be created and enrolled
+later), the membership date and a 1/3/6/12-month period. The end date is derived
+from the period, and the amount, discount and sessions come from the plan itself;
+`POST /memberships` then files it under the athlete's branch. A rejected term
+reports its own message and leaves the account in place for a retry from the
+profile.
 
 Coaches use saved exercises, programs, templates, goals and conversations.
 Program drafts support all seven days and save exercise prescriptions through

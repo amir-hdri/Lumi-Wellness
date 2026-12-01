@@ -49,6 +49,13 @@ class LoginRequest(BaseModel):
     email: str = Field(max_length=255, pattern=LOGIN_IDENTIFIER_PATTERN)
     password: str = Field(min_length=6)
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def strip_identifier(cls, value):
+        # A pasted identifier often carries surrounding whitespace; the pattern
+        # runs after this, so trimming here keeps a valid login from a 422.
+        return value.strip() if isinstance(value, str) else value
+
 
 class RegisterRequest(BaseModel):
     email: str = Field(max_length=255, pattern=EMAIL_PATTERN)
@@ -67,6 +74,16 @@ class RegisterRequest(BaseModel):
 
 class RefreshRequest(BaseModel):
     refreshToken: str
+
+
+class LogoutRequest(BaseSchema):
+    """Body of `POST /auth/logout`.
+
+    Optional on purpose: the endpoint is idempotent and a client that has
+    already dropped its tokens (or never had a session) still gets a 200.
+    """
+
+    refresh_token: Optional[str] = Field(default=None, alias="refreshToken")
 
 
 class TokenData(BaseModel):
@@ -191,6 +208,12 @@ class PasswordSetRequest(BaseModel):
 class PasswordResetRequest(BaseModel):
     """Schema for requesting a password reset link (`POST /auth/forgot-password`)."""
     email: str = Field(max_length=255, pattern=EMAIL_PATTERN)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def strip_email(cls, value):
+        # Trim before the pattern check so a pasted address still resets.
+        return value.strip() if isinstance(value, str) else value
 
 
 class PasswordResetConfirm(BaseModel):

@@ -9,13 +9,20 @@ import NewProgramPage from './coach/programs/new/page';
 import NewAthletePage from './coach/athletes/new/page';
 import ExerciseLibraryPage from './coach/exercises/page';
 import { NewUserForm } from './admin/_components/NewUserForm';
+import { addDaysToDateInput, todayDateInput } from '@/lib/date-input';
 
 const m = vi.hoisted(() => ({
   createUser: vi.fn(), setPassword: vi.fn(), createExercise: vi.fn(), updateExercise: vi.fn(),
   search: "", deleteExercise: vi.fn(), createProgram: vi.fn(), push: vi.fn(), success: vi.fn(), error: vi.fn(),
+  createMembership: vi.fn(),
   user: { id: 'coach-real', role: 'coach', firstName: 'مربی', lastName: 'واقعی' },
   exercise: { id: 'exercise-real', name: 'پرس سینه', category: 'قدرتی', muscleGroup: 'سینه',
     equipment: 'دمبل', difficulty: 'intermediate', description: 'راهنمای قبلی', isActive: true },
+  plan: {
+    id: 'plan-month', name: 'پایه', description: 'پلن یک‌ماهه', durationDays: 30, sessionsCount: 10,
+    price: 5000000, discountPercent: 10, features: [], isActive: true,
+    createdAt: '2026-01-01T00:00:00', updatedAt: '2026-01-01T00:00:00',
+  },
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: m.push }), useParams: () => ({ id: 'exercise-real' }), useSearchParams: () => new URLSearchParams(m.search) }));
 vi.mock('sonner', () => ({ toast: { success: m.success, error: m.error } }));
@@ -25,7 +32,8 @@ vi.mock('@/hooks/use-api', () => ({
   useCreateUser: () => ({ mutateAsync: m.createUser, isPending: false }),
   useSetUserPassword: () => ({ mutateAsync: m.setPassword, isPending: false }),
   useBranches: () => ({ data: { data: [{ id: 'branch-id', name: 'LUMI' }] }, isLoading: false }),
-  useMembershipPlans: () => ({ data: { data: [] } }),
+  useMembershipPlans: () => ({ data: { data: [m.plan] }, isLoading: false, isError: false }),
+  useCreateMembership: () => ({ mutateAsync: m.createMembership, isPending: false }),
   useUsers: () => ({ data: { data: [{ id: 'athlete-id', firstName: 'نگار', lastName: 'واقعی', role: 'athlete' }] }, isLoading: false }),
   useExercises: () => ({ data: { data: [m.exercise] }, isLoading: false }),
   useExercise: () => ({ data: { data: m.exercise }, isLoading: false }),
@@ -42,6 +50,7 @@ beforeEach(() => {
   m.deleteExercise.mockResolvedValue({ success: true });
   m.createUser.mockResolvedValue({ success: true, data: { id: 'new-user' } });
   m.setPassword.mockResolvedValue({ success: true });
+  m.createMembership.mockResolvedValue({ success: true, data: { id: 'new-membership' } });
   m.createExercise.mockResolvedValue({ success: true, data: { ...m.exercise, id: 'new-exercise' } });
   m.updateExercise.mockResolvedValue({ success: true, data: m.exercise });
   m.createProgram.mockResolvedValue({ success: true, data: { id: 'new-program' } });
@@ -164,10 +173,11 @@ describe('persistent training program creation', () => {
 });
 
 
-describe('coach account creation authorization', () => {
-  it('tells coaches that account creation requires reception or admin', () => {
+describe('athlete intake authorization', () => {
+  it('turns away a role that cannot create accounts', () => {
+    m.user.role = 'athlete';
     render(<NewAthletePage />);
-    expect(screen.getByText(/پذیرش یا مدیر/)).toBeInTheDocument();
+    expect(screen.getByText(/پذیرش، مدیر یا مربی/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/^رمز عبور/)).not.toBeInTheDocument();
     expect(m.createUser).not.toHaveBeenCalled();
   });
@@ -207,4 +217,68 @@ it('preselects a valid athlete passed from the roster program action', () => {
   m.search = 'athleteId=athlete-id';
   render(<NewProgramPage />);
   expect(screen.getByRole('combobox', { name: 'ورزشکار' })).toHaveTextContent('نگار واقعی');
+});
+
+describe('first membership term during athlete creation', () => {
+  /** The term the plan describes, on the membership date the form starts from. */
+  const planEnd = () => addDaysToDateInput(todayDateInput(), m.plan.durationDays);
+
+  it('files the plan, the membership date and the amount the plan carries', async () => {
+    render(<NewUserForm role="athlete" listHref="/admin/members" submitLabel="ثبت عضو" noun="عضو" />);
+    const user = await fillAccount();
+    await choose(0, 'LUMI');
+    await choose(1, 'پایه');
+    await user.click(screen.getByRole('button', { name: 'ثبت عضو' }));
+    await waitFor(() => expect(m.createMembership).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'new-user', planId: 'plan-month', branchId: 'branch-id',
+      sessionsTotal: 10, sessionsUsed: 0,
+      price: 5000000, discountAmount: 500000, finalPrice: 4500000,
+      endDate: planEnd(),
+    })));
+    expect(m.push).toHaveBeenCalledWith('/admin/members/new-user');
+  });
+
+  it('creates the account alone when no plan is picked', async () => {
+    render(<NewUserForm role="athlete" listHref="/admin/members" submitLabel="ثبت عضو" noun="عضو" />);
+    const user = await fillAccount();
+    await user.click(screen.getByRole('button', { name: 'ثبت عضو' }));
+    await waitFor(() => expect(m.createUser).toHaveBeenCalled());
+    expect(m.createMembership).not.toHaveBeenCalled();
+    expect(m.push).toHaveBeenCalledWith('/admin/members/new-user');
+  });
+
+  it('asks for the branch the term is filed under before sending anything', async () => {
+    render(<NewUserForm role="athlete" listHref="/admin/members" submitLabel="ثبت عضو" noun="عضو" />);
+    const user = await fillAccount();
+    await choose(1, 'پایه');
+    await user.click(screen.getByRole('button', { name: 'ثبت عضو' }));
+    expect(await screen.findByText('برای ثبت اشتراک، شعبه را انتخاب کنید')).toBeInTheDocument();
+    expect(m.createUser).not.toHaveBeenCalled();
+    expect(m.createMembership).not.toHaveBeenCalled();
+  });
+
+  it('reports a rejected term without claiming the registration failed', async () => {
+    m.createMembership.mockRejectedValue({ response: { status: 403 } });
+    render(<NewUserForm role="athlete" listHref="/admin/members" submitLabel="ثبت عضو" noun="عضو" />);
+    const user = await fillAccount();
+    await choose(0, 'LUMI');
+    await choose(1, 'پایه');
+    await user.click(screen.getByRole('button', { name: 'ثبت عضو' }));
+    await waitFor(() => expect(m.error).toHaveBeenCalledWith(expect.stringMatching(/اشتراک/)));
+    expect(m.success).not.toHaveBeenCalled();
+    expect(m.push).toHaveBeenCalledWith('/admin/members/new-user');
+  });
+
+  it('lets a coach enrol an athlete of their own branch with the first term', async () => {
+    m.user.role = 'coach';
+    render(<NewAthletePage />);
+    const user = await fillAccount();
+    await choose(0, 'پایه');
+    await user.click(screen.getByRole('button', { name: 'ثبت شاگرد' }));
+    await waitFor(() => expect(m.createUser).toHaveBeenCalledWith(expect.objectContaining({ role: 'athlete', branchId: 'branch-id' })));
+    await waitFor(() => expect(m.createMembership).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'new-user', planId: 'plan-month', branchId: 'branch-id', sessionsTotal: 10,
+    })));
+    expect(m.push).toHaveBeenCalledWith('/coach/athletes/new-user');
+  });
 });

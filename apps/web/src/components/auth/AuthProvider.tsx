@@ -227,9 +227,13 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, [setAuth]);
 
   const logout = useCallback(() => {
+    // Revoke first, clear second: the refresh token identifies the session and
+    // has to be read while it is still in storage. A logout without it is a
+    // no-op for any other device holding the same token.
+    const sessionTokens = tokens ?? readStored()?.tokens ?? null;
+    if (!USE_MOCK) api.logout(sessionTokens?.refreshToken).catch(() => {});
     clearAuth();
-    if (!USE_MOCK) api.logout().catch(() => {});
-  }, [clearAuth]);
+  }, [clearAuth, tokens]);
 
   const refreshAccessToken = useCallback(async () => {
     if (!tokens?.refreshToken) return false;

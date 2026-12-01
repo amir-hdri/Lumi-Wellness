@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_roles
 from app.database import get_db
-from app.models import Branch, CheckIn, User
+from app.models import Branch, CheckIn, TrainingProgram, User
 from app.responses import error_response, paginated_response, success_response
 from app.schemas import CheckInCreate, CheckInResponse, CheckOutRequest, CheckOutUpdate, QRCheckInRequest, QRCheckInResponse
 
@@ -26,13 +26,28 @@ def list_checkins(
 ):
     # Accept both camelCase and snake_case filter spellings (the frontend mixes them).
     user_id = user_id or userId
-    # Non-staff can only see their own check-ins
+    # Athletes see only their own check-ins.
     if current_user.role not in {"admin", "coach", "receptionist"} and user_id and user_id != current_user.id:
         return error_response("Insufficient permissions", 403)
     if current_user.role not in {"admin", "coach", "receptionist"}:
         user_id = user_id or current_user.id
 
     query = db.query(CheckIn)
+    # A coach's visibility stops at the athletes they actually coach (plus their
+    # own attendance) — the same scope `GET /payments` already applied. Asking
+    # for someone outside that scope is a 403, not an empty list.
+    if current_user.role == "coach":
+        coached_ids = {
+            row[0]
+            for row in db.query(TrainingProgram.athlete_id).filter(
+                TrainingProgram.coach_id == current_user.id
+            )
+        }
+        if user_id and user_id != current_user.id and user_id not in coached_ids:
+            return error_response("Insufficient permissions", 403)
+        query = query.filter(
+            (CheckIn.user_id.in_(coached_ids)) | (CheckIn.user_id == current_user.id)
+        )
     if user_id:
         query = query.filter(CheckIn.user_id == user_id)
     if branch_id:

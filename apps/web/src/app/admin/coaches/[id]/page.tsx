@@ -33,13 +33,9 @@ import {
 } from "@/hooks/use-api";
 import { PageShell, SectionTitle } from "@/components/twilight/Page";
 import { StatCard, EmptyState } from "@/components/twilight/controls";
-import { Field } from "../../_components/Field";
+import { Field } from "@/components/ui/Field";
+import { addDaysToDateInput, jalaliHint, todayDateInput } from "@/lib/date-input";
 import { fullName } from "../../_components/admin-data";
-import {
-  addDaysToDateInput,
-  jalaliHint,
-  todayDateInput,
-} from "../../_components/user-admin";
 import type { TrainingProgram } from "@/lib/types";
 
 const statusMap = USER_STATUS;

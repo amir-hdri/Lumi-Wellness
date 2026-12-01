@@ -12,6 +12,30 @@ from app.schemas import MembershipCreate, MembershipRenew, MembershipResponse, M
 router = APIRouter(prefix="/api/v1/memberships", tags=["Memberships"])
 
 
+def _coach_scope_ids(db: Session, coach: User) -> set[str]:
+    """The athletes a coach may read and enrol.
+
+    The same rule `POST /memberships` and `GET /users` apply: the athletes this
+    coach programs, plus the athletes of their own branch. The branch half
+    matters for intake — a just-created athlete has no `TrainingProgram` yet, and
+    the coach is sent to that athlete's profile right after filing their term.
+    """
+    ids = {
+        row[0]
+        for row in db.query(TrainingProgram.athlete_id).filter(
+            TrainingProgram.coach_id == coach.id
+        )
+    }
+    if coach.branch_id:
+        ids |= {
+            row[0]
+            for row in db.query(User.id).filter(
+                User.branch_id == coach.branch_id, User.role == "athlete"
+            )
+        }
+    return ids
+
+
 @router.get("")
 def list_memberships(
     page: int = Query(1, ge=1),
@@ -30,7 +54,9 @@ def list_memberships(
             return error_response("Insufficient permissions", 403)
     query = db.query(Membership)
     if current_user.role == "coach":
-        query = query.filter(Membership.user_id.in_(db.query(TrainingProgram.athlete_id).filter(TrainingProgram.coach_id == current_user.id)))
+        query = query.filter(
+            Membership.user_id.in_(_coach_scope_ids(db, current_user) | {current_user.id})
+        )
     if user_id:
         query = query.filter(Membership.user_id == user_id)
     if plan_id:
@@ -53,9 +79,13 @@ def create_membership(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("admin", "receptionist", "coach")),
 ):
-    # Coaches may only enrol their own athletes (same TrainingProgram-based
-    # definition the list endpoint uses) — previously a coach-created athlete
-    # was stuck with no membership until an admin stepped in.
+    # Coaches may only enrol their own athletes. "Own" is the same scope
+    # `GET /users` gives them: an athlete they coach, or one in their own branch.
+    # The branch half is what lets the coach intake flow file the first term —
+    # that athlete has no TrainingProgram yet, and never will before the term.
+    athlete = db.query(User).filter(User.id == req.user_id).first()
+    if not athlete:
+        return error_response("User not found", 404)
     if current_user.role == "coach":
         coached = (
             db.query(TrainingProgram.id)
@@ -65,9 +95,17 @@ def create_membership(
             )
             .first()
         )
-        if not coached:
+        same_branch = bool(current_user.branch_id) and athlete.branch_id == current_user.branch_id
+        if not coached and not same_branch:
             return error_response("Coaches can only create memberships for their own athletes", 403)
-    for model, reference in ((User, req.user_id), (MembershipPlan, req.plan_id), (Branch, req.branch_id)):
+        # ...and the term itself lands in a branch this coach can see: their own,
+        # or the athlete's when the coach crosses branches to coach them. The
+        # branch is a body field, so without this a coach could file a term into
+        # a branch whose members and finances they cannot read.
+        visible_branches = {current_user.branch_id, athlete.branch_id} - {None}
+        if req.branch_id not in visible_branches:
+            return error_response("Coaches can only file memberships under their own branch", 403)
+    for model, reference in ((MembershipPlan, req.plan_id), (Branch, req.branch_id)):
         if not db.query(model).filter(model.id == reference).first():
             return error_response(f"{model.__name__} not found", 404)
     if req.end_date <= req.start_date or req.sessions_used > req.sessions_total:
@@ -93,7 +131,11 @@ def get_membership(membership_id: str, db: Session = Depends(get_db), current_us
     membership = db.query(Membership).filter(Membership.id == membership_id).first()
     if not membership:
         return error_response("Membership not found", 404)
-    if current_user.role == "coach" and not db.query(TrainingProgram).filter(TrainingProgram.athlete_id == membership.user_id, TrainingProgram.coach_id == current_user.id).first():
+    if (
+        current_user.role == "coach"
+        and membership.user_id != current_user.id
+        and membership.user_id not in _coach_scope_ids(db, current_user)
+    ):
         return error_response("Insufficient permissions", 403)
     if current_user.role == "athlete" and membership.user_id != current_user.id:
         return error_response("Insufficient permissions", 403)
@@ -275,7 +317,11 @@ def deduct_session(
     membership = db.query(Membership).filter(Membership.id == membership_id).first()
     if not membership:
         return error_response("Membership not found", 404)
-    if current_user.role == "coach" and not db.query(TrainingProgram).filter(TrainingProgram.athlete_id == membership.user_id, TrainingProgram.coach_id == current_user.id).first():
+    if (
+        current_user.role == "coach"
+        and membership.user_id != current_user.id
+        and membership.user_id not in _coach_scope_ids(db, current_user)
+    ):
         return error_response("Insufficient permissions", 403)
     if membership.status != "active":
         return error_response("Membership is not active", 400)

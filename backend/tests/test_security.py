@@ -165,9 +165,10 @@ def test_inactive_user_blocked(client, ids):
     assert _login(client, _email("ath-susp"), "secret12").status_code == 403
 
 
-def test_logout_is_client_side_only(client, ids):
-    # Logout is stateless: the access token keeps working afterwards.
-    # Documented behavior — revocation would require server-side denylist.
+def test_logout_without_a_token_does_not_revoke(client, ids):
+    # Logout revokes only when it can identify the session (the frontend sends
+    # the refresh token it is dropping — see test_audit_hardening). Without
+    # one the handler is deliberately a no-op, so this token stays valid.
     assert client.post("/api/v1/auth/logout", headers=ids["AH"]).status_code == 200
     assert client.get("/api/v1/auth/profile", headers=ids["AH"]).status_code == 200
 

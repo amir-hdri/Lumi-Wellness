@@ -26,7 +26,7 @@ import {
   useDeleteMembershipPlan,
 } from "@/hooks/use-api";
 import { ConfirmDialog } from "../_components/ConfirmDialog";
-import { Field } from "../_components/Field";
+import { Field } from "@/components/ui/Field";
 import type { MembershipPlan } from "@/lib/types";
 
 const durationLabel = (days: number) => {

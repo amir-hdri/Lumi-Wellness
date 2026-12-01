@@ -31,7 +31,7 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     first_name = Column(String, nullable=False)
     last_name = Column(String, nullable=False)
-    phone = Column(String, default="")
+    phone = Column(String, default="", index=True)
     role = Column(String, default="athlete")
     status = Column(String, default="active")
     avatar_url = Column(String, nullable=True)
@@ -39,6 +39,10 @@ class User(Base):
     created_at = Column(DateTime, default=_utcnow_naive)
     updated_at = Column(DateTime, default=_utcnow_naive, onupdate=_utcnow_naive)
     last_login_at = Column(DateTime, nullable=True)
+    # Server-side session revocation counter. It is folded into the session
+    # stamp every token carries (see app.auth.session_stamp), so incrementing it
+    # invalidates every access and refresh token issued before the logout.
+    token_version = Column(Integer, default=0, nullable=False, server_default="0")
 
     branch = relationship("Branch", foreign_keys=[branch_id], back_populates="users", lazy="selectin")
     memberships = relationship("Membership", back_populates="user", lazy="selectin")
@@ -97,7 +101,7 @@ class Membership(Base):
     __tablename__ = "memberships"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     plan_id = Column(String, ForeignKey("membership_plans.id", ondelete="CASCADE"), nullable=False)
     branch_id = Column(String, ForeignKey("branches.id", ondelete="CASCADE"), nullable=False)
     start_date = Column(DateTime, nullable=False)
@@ -149,7 +153,7 @@ class TrainingProgram(Base):
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     athlete_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    coach_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    coach_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     name = Column(String, nullable=False)
     description = Column(Text, nullable=True)
     start_date = Column(DateTime, nullable=False)
@@ -191,7 +195,7 @@ class Goal(Base):
     __tablename__ = "goals"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    athlete_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    athlete_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     coach_id = Column(String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     title = Column(String, nullable=False)
     description = Column(Text, nullable=True)
@@ -211,9 +215,13 @@ class Goal(Base):
 
 class CheckIn(Base):
     __tablename__ = "checkins"
+    __table_args__ = (
+        # Every attendance read filters by member and orders by check-in time.
+        Index("ix_checkins_user_time", "user_id", "check_in_time"),
+    )
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     branch_id = Column(String, ForeignKey("branches.id", ondelete="CASCADE"), nullable=False)
     check_in_time = Column(DateTime, default=_utcnow_naive)
     check_out_time = Column(DateTime, nullable=True)
@@ -228,7 +236,7 @@ class Payment(Base):
     __tablename__ = "payments"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     membership_id = Column(String, ForeignKey("memberships.id", ondelete="SET NULL"), nullable=True)
     amount = Column(Float, nullable=False)
     currency = Column(String, default="IRR")
@@ -245,9 +253,13 @@ class Payment(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
+    __table_args__ = (
+        # The unread badge and the notification list both filter this pair.
+        Index("ix_notifications_user_read", "user_id", "is_read"),
+    )
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     title = Column(String, nullable=False)
     message = Column(Text, nullable=False)
     type = Column(String, default="info")

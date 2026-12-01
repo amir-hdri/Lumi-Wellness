@@ -612,7 +612,9 @@ def test_goals_filter_accepts_both_spellings(client, ids):
             "athleteId": ids["a_id"],
             "title": "Filter me",
             "targetValue": 5,
-            "targetDate": "2026-12-01T00:00:00",
+            # Relative, not fixed: a hardcoded target date becomes "in the past"
+            # and the defaulted start date makes the request a 422.
+            "targetDate": (datetime.now(UTC) + timedelta(days=30)).isoformat(),
         },
     )
     assert r.status_code == 200, r.text

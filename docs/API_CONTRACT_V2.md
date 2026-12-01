@@ -445,9 +445,11 @@ Two behaviours worth knowing, both pinned by tests rather than inferred:
 ## Account administration validation (November 2026 audit)
 
 - `POST /users`: admin may create any supported role; reception may create athletes
-  only. Passwords follow the shared policy (8+ characters, a letter and a digit).
-  Login emails must match the same email shape as `/auth/login`; status must be
-  active, inactive, suspended or pending.
+  only, and a coach may create athletes in their own branch (branch forced server-side;
+  another branch or a staff role is 403, a coach with no branch is 400). Passwords
+  follow the shared policy (8+ characters, a letter and a digit). Login emails must
+  match the same email shape as `/auth/login`; status must be active, inactive,
+  suspended or pending.
 - `PUT /users/{id}`: admin may edit any account; reception may edit athletes and
   their own profile. Reception cannot edit other staff identity/status. Coach and
   athlete self-edits cannot change login email. Required identity fields reject
@@ -464,3 +466,37 @@ Goal creation now uses the same assignment rule as edit/progress/delete: athlete
 create for themselves; coaches create assigned to themselves or unassigned;
 admins may create any valid assignment. Reception is read-only in this domain
 and cannot create a goal through POST.
+
+## Session and account lifecycle (November 2026 hardening)
+
+- `POST /auth/logout` now takes an optional `{ refreshToken }` body and revokes
+  server-side. The account's `token_version` is folded into the session stamp
+  every token carries, so bumping it invalidates every access and refresh token
+  issued before the call — one logout signs the account out on every device.
+  Without a token the handler is a no-op (still 200), so a client that already
+  dropped its tokens is unaffected. A password change/replacement rotates the
+  stamp through the password hash and revokes the same way.
+- `DELETE /users/{id}` answers **409** for an account that has payments,
+  training programs or messages: those records are financial/shared history and
+  must keep their owner. Deactivate such an account with
+  `PATCH /users/{id}/status` instead. Accounts created by mistake (no history)
+  still delete, and their memberships, check-ins, goals, notifications,
+  readiness rows and reset grants are removed with them.
+- `GET /check-ins` and `GET /users`/`GET /users/{id}` scope a coach to the
+  athletes they coach plus their own branch and themselves; asking for anyone
+  else is 403 (not a silently empty list). Staff (`admin`, `receptionist`) keep
+  full visibility.
+- `POST /memberships` uses the same coach scope: an athlete they coach **or** one
+  in their own branch. The branch half is what lets the coach intake file the
+  first term — that athlete has no `TrainingProgram` yet, so the program-only
+  rule returned 403 for the very flow that created them. The term's `branchId`
+  must also be the coach's own branch or the athlete's (403 otherwise), so a
+  coach cannot write a term into a branch they have no visibility of.
+- `email` is stored lowercase and compared case-insensitively everywhere,
+  including `POST /auth/forgot-password`; surrounding whitespace is trimmed
+  before validation on login and reset requests.
+- SQLite now runs with `PRAGMA foreign_keys=ON`, so the model's
+  `ON DELETE CASCADE/SET NULL` rules apply on this driver exactly as they would
+  on Postgres. Production startup no longer runs `Base.metadata.create_all` —
+  the schema comes from Alembic (`0004` adds `users.token_version` and the
+  hot-path indexes).

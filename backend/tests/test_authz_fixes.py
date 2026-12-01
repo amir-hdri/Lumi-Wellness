@@ -19,9 +19,15 @@ test modules when run in the same pytest process.
 
 import os
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+
+# Goal target dates have to stay ahead of the defaulted start date (today), so
+# they are derived here instead of pinned to a calendar day that eventually
+# passes.
+FUTURE_TARGET = (datetime.now(UTC) + timedelta(days=30)).isoformat()
 
 SUFFIX = uuid.uuid4().hex[:8]
 
@@ -161,7 +167,7 @@ def goals(client, ids):
             "coachId": ids["coach1_id"],
             "title": "G1",
             "targetValue": 100,
-            "targetDate": "2026-12-01T00:00:00",
+            "targetDate": FUTURE_TARGET,
         },
     )
     assert r.status_code == 200, r.text
@@ -170,7 +176,7 @@ def goals(client, ids):
     r = client.post(
         "/api/v1/goals",
         headers=ids["AH"],
-        json={"athleteId": ids["a_id"], "title": "G2", "targetValue": 50, "targetDate": "2026-12-01T00:00:00"},
+        json={"athleteId": ids["a_id"], "title": "G2", "targetValue": 50, "targetDate": FUTURE_TARGET},
     )
     assert r.status_code == 200, r.text
     return {"g1": g1, "g2": r.json()["data"]["id"]}

@@ -33,8 +33,12 @@ from app.operations import check_database
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    # Ensure tables exist on startup
-    Base.metadata.create_all(bind=engine)
+    # Local/dev and test runs create any missing table so a fresh checkout just
+    # works. Production must go through Alembic only: create_all there would
+    # silently add tables/columns that no migration knows about, and /ready's
+    # revision check would still report the database as current.
+    if not settings.is_production:
+        Base.metadata.create_all(bind=engine)
     # Seed only in pytest test runs or explicit SEED_DEMO_DATA opt-in
     if settings.SEED_DEMO_DATA or os.environ.get("PYTEST_CURRENT_TEST"):
         try:

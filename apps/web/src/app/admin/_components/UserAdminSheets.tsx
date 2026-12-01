@@ -13,7 +13,7 @@ import { apiErrorMessage, PASSWORD_HINT } from "@/components/auth/auth-helpers";
 import { useBranches, useSetUserPassword, useUpdateUser, useUpdateUserRole } from "@/hooks/use-api";
 import type { User, UserRole } from "@/lib/types";
 import { USER_ROLE } from "./admin-data";
-import { Field } from "./Field";
+import { Field } from "@/components/ui/Field";
 import {
   identitySchema,
   resetPasswordSchema,

@@ -80,3 +80,55 @@ describe("real API pagination", () => {
     );
   });
 });
+
+describe("logout revocation", () => {
+  it("posts the refresh token so the server can revoke the session", async () => {
+    const adapter = vi.fn<AxiosAdapter>(async (config) => ({
+      data: { success: true, message: "Logged out successfully" },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    }));
+    axios.defaults.adapter = adapter;
+
+    await new ApiClient().logout("refresh-abc");
+
+    const [config] = adapter.mock.calls[0];
+    const body =
+      typeof config.data === "string" ? JSON.parse(config.data) : config.data;
+    expect(config.url).toBe("/auth/logout");
+    expect(body).toEqual({ refreshToken: "refresh-abc" });
+  });
+});
+
+describe("real API pagination ceiling", () => {
+  it("caps follow-ups at 20 pages and asks for 100 rows each", async () => {
+    const adapter = vi.fn<AxiosAdapter>(async (config) => {
+      const page = config.params?.page ?? 1;
+      return {
+        data: {
+          success: true,
+          data: [{ id: `user-${page}` }],
+          meta: { page, pageSize: 1, total: 1000, totalPages: 1000 },
+        },
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config,
+      };
+    });
+    axios.defaults.adapter = adapter;
+
+    const result = await new ApiClient().getUsers({ role: "athlete" });
+
+    // First page plus the 20 follow-ups the ceiling allows.
+    expect(adapter).toHaveBeenCalledTimes(21);
+    expect(
+      adapter.mock.calls
+        .slice(1)
+        .every(([config]) => config.params.page_size === 100),
+    ).toBe(true);
+    expect(result.data?.length).toBe(21);
+  });
+});

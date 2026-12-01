@@ -99,6 +99,13 @@ const nextConfig = {
         source,
         headers: [{ key: "Cache-Control", value }],
       })),
+      // The portals are client-rendered shells that only ever hold account
+      // data behind a token, but their URLs should still stay out of search
+      // indexes and shared link previews.
+      ...["athlete", "coach", "admin", "auth"].map((portal) => ({
+        source: `/${portal}/:path*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
 };

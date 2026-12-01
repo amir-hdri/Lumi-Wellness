@@ -169,8 +169,16 @@ export class ApiClient {
   private async remainingPages<T>(first: PaginatedResponse<T>, path: string, params?: Record<string, unknown>): Promise<PaginatedResponse<T>> {
     if (params?.page !== undefined || !first.meta || first.meta.totalPages <= 1) return first;
     const rows = [...(first.data ?? [])];
-    for (let page = first.meta.page + 1; page <= first.meta.totalPages; page++) {
-      const next = await this.client.get<PaginatedResponse<T>>(path, { params: { ...params, page, page_size: first.meta.pageSize } });
+    // Follow-up requests ask for the server's maximum page size (100) so a
+    // 500-row payment directory costs five requests instead of fifty.
+    const followUpSize = 100;
+    // Hard ceiling on follow-ups: a runaway total (or a bad `meta`) must not
+    // turn one list view into hundreds of requests. The returned `meta` keeps
+    // the server's real `total`, so the UI can still say the list is truncated.
+    const maxFollowUps = 20;
+    const lastPage = Math.min(first.meta.totalPages, 1 + maxFollowUps);
+    for (let page = 2; page <= lastPage; page++) {
+      const next = await this.client.get<PaginatedResponse<T>>(path, { params: { ...params, page, page_size: followUpSize } });
       rows.push(...(next.data.data ?? []));
     }
     return { ...first, data: rows, meta: { ...first.meta, page: 1, pageSize: rows.length, totalPages: rows.length ? 1 : 0 } };
@@ -194,8 +202,17 @@ export class ApiClient {
     return res.data;
   }
 
-  async logout(): Promise<ApiResponse> {
-    const res = await this.client.post<ApiResponse>("/auth/logout");
+  /**
+   * Revokes the session server-side, then the caller clears its stores.
+   *
+   * A JWT cannot be un-issued, so this endpoint takes the refresh token that is
+   * about to be dropped and bumps the account's `token_version`: every access
+   * and refresh token issued before it stops validating. Without that, signing
+   * out only cleared this browser and a stolen refresh token stayed usable for
+   * its full 7 days.
+   */
+  async logout(refreshToken?: string): Promise<ApiResponse> {
+    const res = await this.client.post<ApiResponse>("/auth/logout", refreshToken ? { refreshToken } : {});
     return res.data;
   }
 

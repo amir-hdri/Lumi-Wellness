@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,9 +13,18 @@ import { Input } from "@/components/ui/Input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { Skeleton } from "@/components/animations/Skeleton";
 import { apiErrorMessage, PASSWORD_HINT } from "@/components/auth/auth-helpers";
-import { USE_MOCK, useBranches, useCreateUser, useSetUserPassword } from "@/hooks/use-api";
+import { MembershipAtCreation } from "@/components/membership/MembershipAtCreation";
+import {
+  USE_MOCK,
+  useBranches,
+  useCreateMembership,
+  useCreateUser,
+  useMembershipPlans,
+  useSetUserPassword,
+} from "@/hooks/use-api";
+import { buildMembershipInput, membershipDraftDefaults, type MembershipDraft } from "@/lib/membership-draft";
+import { Field } from "@/components/ui/Field";
 import type { UserRole } from "@/lib/types";
-import { Field } from "./Field";
 import { Panel } from "./Panel";
 import { newUserSchema, type NewUserFormData } from "./user-admin";
 
@@ -35,12 +45,24 @@ export interface NewUserFormProps {
  * POST /users creates identity and password atomically. Only the in-memory
  * mock needs a separate credential write, because its createUser ignores the
  * password. Report a mock credential failure accurately: the account exists.
+ *
+ * An athlete may also carry their first term in the same submission: the
+ * account is created first, then `POST /memberships` files the plan, dates and
+ * amount the block below collected. That second call stays separate on
+ * purpose — a rejected term must not read as a failed registration, so it gets
+ * its own message and the profile page can file it again.
  */
 export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref, onCreated }: NewUserFormProps) {
   const router = useRouter();
   const createUser = useCreateUser();
+  const createMembership = useCreateMembership();
   const setPassword = useSetUserPassword();
   const branches = useBranches();
+  const plans = useMembershipPlans();
+
+  // Only an athlete carries a membership; the coach and staff forms never
+  // render the block and submit a blank plan, which validates as "none".
+  const withMembership = role === "athlete";
 
   const {
     register,
@@ -57,10 +79,40 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
       phone: "",
       password: "",
       branchId: NO_BRANCH,
+      ...membershipDraftDefaults(),
     },
   });
 
   const branchId = watch("branchId");
+  const planId = watch("planId");
+  const startDate = watch("startDate");
+  const periodMonths = watch("periodMonths");
+
+  const branchOptions = branches.data?.data ?? [];
+  const planOptions = useMemo(() => plans.data?.data ?? [], [plans.data]);
+  const branchName = branchOptions.find((branch) => branch.id === branchId)?.name;
+
+  /**
+   * One patch handler for the membership block. A plan pick also files the term
+   * under the plan's own branch while the form still has none — the only way a
+   * form whose branch field was never touched produces a body `POST /memberships`
+   * accepts, since it requires a branch.
+   */
+  const onMembershipChange = (patch: Partial<MembershipDraft>) => {
+    if (patch.planId !== undefined) {
+      setValue("planId", patch.planId, { shouldValidate: true });
+      const picked = planOptions.find((plan) => plan.id === patch.planId);
+      if (picked?.branchId && (!branchId || branchId === NO_BRANCH)) {
+        setValue("branchId", picked.branchId, { shouldValidate: true });
+      }
+    }
+    if (patch.periodMonths !== undefined) {
+      setValue("periodMonths", patch.periodMonths, { shouldValidate: true });
+    }
+    if (patch.startDate !== undefined) {
+      setValue("startDate", patch.startDate, { shouldValidate: true });
+    }
+  };
 
   const onSubmit = async (data: NewUserFormData) => {
     let createdId: string | undefined;
@@ -86,11 +138,42 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
       return;
     }
 
+    let membershipFiled = false;
+    let membershipFailed = false;
+    if (data.planId) {
+      const plan = planOptions.find((option) => option.id === data.planId);
+      const input = plan
+        ? buildMembershipInput({
+            userId: createdId,
+            branchId: data.branchId && data.branchId !== NO_BRANCH ? data.branchId : "",
+            plan,
+            startDate: data.startDate,
+            periodMonths: data.periodMonths,
+          })
+        : null;
+      if (!input) {
+        membershipFailed = true;
+        toast.error("حساب ساخته شد اما اشتراک ثبت نشد: مبلغ یا بازهٔ پلن معتبر نیست");
+      } else {
+        try {
+          await createMembership.mutateAsync(input);
+          membershipFiled = true;
+        } catch (error) {
+          membershipFailed = true;
+          toast.error(
+            apiErrorMessage(error, "حساب ساخته شد اما اشتراک ثبت نشد؛ از پروفایل تخصیص دهید")
+          );
+        }
+      }
+    }
+
     try {
       if (USE_MOCK) {
         await setPassword.mutateAsync({ id: createdId, newPassword: data.password });
       }
-      toast.success(`${noun} تازه ثبت شد`);
+      if (!membershipFailed) {
+        toast.success(membershipFiled ? `${noun} و اشتراک تازه ثبت شد` : `${noun} تازه ثبت شد`);
+      }
     } catch (error) {
       toast.error(
         apiErrorMessage(error, "حساب ساخته شد اما رمز عبور ثبت نشد؛ از صفحهٔ پروفایل رمز را تعیین کنید")
@@ -99,8 +182,6 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
     onCreated?.();
     router.push(afterCreateHref ?? `${listHref}/${createdId}`);
   };
-
-  const branchOptions = branches.data?.data ?? [];
 
   return (
     <Panel title="اطلاعات حساب" description="این اطلاعات برای ورود و تماس استفاده می‌شود">
@@ -167,10 +248,13 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
           <Field
             label="شعبه"
             error={errors.branchId?.message}
+            required={withMembership && Boolean(planId)}
             hint={
               branches.isError
                 ? "فهرست شعبه‌ها بارگذاری نشد؛ می‌توانید بدون شعبه ثبت کنید و بعداً آن را تعیین کنید."
-                : "اختیاری است و بعداً هم قابل تغییر است."
+                : planId
+                  ? "اشتراک در همین شعبه ثبت می‌شود."
+                  : "اختیاری است و بعداً هم قابل تغییر است."
             }
           >
             {(control) => (
@@ -191,6 +275,25 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
               </Select>
             )}
           </Field>
+        )}
+        {withMembership && (
+          <MembershipAtCreation
+            value={{ planId, startDate, periodMonths }}
+            onChange={onMembershipChange}
+            plans={planOptions}
+            isLoading={plans.isLoading}
+            isError={plans.isError}
+            errors={{
+              planId: errors.planId?.message,
+              startDate: errors.startDate?.message,
+              periodMonths: errors.periodMonths?.message,
+            }}
+            branchNote={
+              branchName
+                ? `اشتراک در شعبهٔ ${branchName} ثبت می‌شود.`
+                : "برای ثبت اشتراک، شعبه را در بخش بالا انتخاب کنید."
+            }
+          />
         )}
         <p className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">
           حساب تازه با وضعیت «فعال» ساخته می‌شود. برای تعلیق یا غیرفعال‌سازی، از صفحهٔ پروفایل همان حساب

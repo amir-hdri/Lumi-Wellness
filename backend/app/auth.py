@@ -71,8 +71,14 @@ def hash_reset_token(token: str) -> str:
 
 
 def session_stamp(user: User) -> str:
-    """Invalidate issued tokens when the password changes, without exposing its hash."""
-    return hmac.new(settings.SECRET_KEY.encode(), user.password_hash.encode(), hashlib.sha256).hexdigest()
+    """Invalidate issued tokens when the password changes or the user signs out.
+
+    Folds the password hash (so a password change kills every session) and the
+    revocation counter (so `POST /auth/logout` kills every token issued before
+    it) into one short HMAC — neither secret ever leaves the server.
+    """
+    material = f"{user.password_hash}:{getattr(user, 'token_version', 0)}"
+    return hmac.new(settings.SECRET_KEY.encode(), material.encode(), hashlib.sha256).hexdigest()
 
 
 def _utcnow_naive() -> datetime:

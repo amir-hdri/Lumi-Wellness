@@ -29,6 +29,7 @@ from app.mail import send_password_reset
 from app.responses import error_response, success_response
 from app.schemas import (
     LoginRequest,
+    LogoutRequest,
     PasswordChangeRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
@@ -62,9 +63,15 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     user = None
 
-    # 1. Exact email match (case-insensitive)
+    # 1. Exact email match. Stored addresses are normalized to lowercase on
+    # write, so the plain equality can use the unique index; the func.lower()
+    # arm keeps rows created before that normalization reachable.
     if "@" in ident:
-        user = db.query(User).filter(func.lower(User.email) == ident).first()
+        user = (
+            db.query(User)
+            .filter((User.email == ident) | (func.lower(User.email) == ident))
+            .first()
+        )
 
     # 2. Phone number match (Iranian standard format normalization)
     if not user:
@@ -78,7 +85,17 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
             }
             user = db.query(User).filter(User.phone.in_(candidates)).first()
             if not user:
-                for u in db.query(User).filter(User.phone != "").all():
+                # Stored numbers are free-form (spaces, prefixes, Persian
+                # digits), so normalize the tail in Python — but never over the
+                # whole table: the LIKE narrows the scan to the last 9 digits,
+                # which is every Iranian mobile number's distinguishing part.
+                tail = phone_norm[-9:]
+                for u in (
+                    db.query(User)
+                    .filter(User.phone != "", User.phone.like(f"%{tail}"))
+                    .limit(50)
+                    .all()
+                ):
                     if normalize_phone(u.phone) == phone_norm:
                         user = u
                         break
@@ -143,8 +160,8 @@ def register(req: RegisterRequest, request: Request, db: Session = Depends(get_d
     client_ip = get_client_ip(request)
     register_id = f"register:{client_ip}"
     check_login_rate_limit(register_id)
-    normalized_email = req.email.strip()
-    existing = db.query(User).filter(func.lower(User.email) == normalized_email.lower()).first()
+    normalized_email = req.email.strip().lower()
+    existing = db.query(User).filter(func.lower(User.email) == normalized_email).first()
     if existing:
         record_rate_limit_attempt(register_id)
         return error_response("Email already registered", 400)
@@ -160,7 +177,7 @@ def register(req: RegisterRequest, request: Request, db: Session = Depends(get_d
         if db.query(_Branch).filter(_Branch.id == req.branch_id).first():
             branch_id = req.branch_id
     user = User(
-        email=req.email,
+        email=normalized_email,
         password_hash=hash_password(req.password),
         first_name=req.first_name,
         last_name=req.last_name,
@@ -226,7 +243,28 @@ def refresh(req: RefreshRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/logout")
-def logout():
+def logout(req: LogoutRequest | None = None, db: Session = Depends(get_db)):
+    """Revoke every token issued to this account before now.
+
+    The path is stateless by default (a JWT cannot be un-issued), so signing
+    out only cleared the browser copy and a stolen refresh token stayed valid
+    for its full 7-day life. `token_version` is folded into the session stamp
+    every token carries, so bumping it invalidates all of them at once.
+
+    The refresh token identifies the account (the frontend passes the one it is
+    about to drop). A missing or already-invalid token is not an error and the
+    response never reveals whether it matched.
+    """
+    if req is not None and req.refresh_token:
+        try:
+            payload = decode_token(req.refresh_token)
+        except Exception:
+            payload = None
+        if payload and payload.get("type") == "refresh":
+            user = db.query(User).filter(User.id == payload["user_id"]).first()
+            if user is not None:
+                user.token_version = (user.token_version or 0) + 1
+                db.commit()
     return success_response(message="Logged out successfully")
 
 
@@ -270,7 +308,7 @@ def forgot_password(req: PasswordResetRequest, request: Request, db: Session = D
     record_rate_limit_attempt(reset_id)
     if settings.is_production and (not settings.SMTP_HOST or not settings.SMTP_FROM):
         return error_response("Password reset delivery is not configured", 503)
-    user = db.query(User).filter(User.email == req.email).first()
+    user = db.query(User).filter(func.lower(User.email) == req.email.strip().lower()).first()
     data = {"sent": True}
 
     if user is not None:

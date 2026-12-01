@@ -144,3 +144,61 @@
 - **فایل‌های تغییریافته:** none
 - **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
 ---
+
+## [2026-11-27T22:35:00+03:30] Agent: claude
+- **خلاصه کار:** ارتقای Graphify از `0.9.101` به `0.9.121`، نصب مجدد skill برای Codex و بازسازی گراف دانش پروژه برای ۴۰ فایل کد تغییرکرده (`--code-only`): `3368` گره، `9800` یال، `194` community. استخراج معنایی ۹ سند و ۲۰ تصویر انجام نشد چون هیچ backend معتبری در دسترس نبود (توکن gateway با خطای `401 invalid token`، نبود کلید Gemini/OpenAI/Anthropic و نبود مدل Ollama).
+- **راستی‌آزمایی:** `graphify --version` = `0.9.121`؛ `graphify diagnose multigraph` بدون یال گمشده/جداافتاده/جمع‌شده؛ `graphify query`/`graphify explain` پاسخ‌گو؛ `graph-health.json` بازسازی‌شده با `3368` گره و `0` یال معلق؛ `built_at_commit` گراف برابر `d71ad8c7` (HEAD).
+- **فایل‌های تغییریافته:** `graphify-out/graph.json`, `graphify-out/manifest.json`, `graphify-out/GRAPH_REPORT.md`, `graphify-out/graph.html`, `graphify-out/graph-health.json`, `.context/STATE.md`, `.context/SESSION_LOG.md`
+- **تسک پیشنهادی بعدی:** اجرای استخراج معنایی docs/images پس از رفع توکن `claude` CLI یا تعیین کلید Gemini یا راه‌اندازی مدل محلی Ollama.
+---
+
+## [2026-11-27T22:29:00.204781] Agent: claude
+- **خلاصه کار:** Session completed successfully.
+- **فایل‌های تغییریافته:** none
+- **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
+---
+
+## [2026-11-28T00:45:00+03:30] Agent: claude
+- **خلاصه کار:** بازسازی کامل گراف دانش پروژه با Graphify `0.9.121`. پس از ارتقای ابزار (`graphifyy[mcp,gemini]`)، نصب مجدد skill برای Codex و استخراج AST کد، ۹ سند و ۲۰ اسکرین‌شات تغییرکرده با backend Gemini استخراج شدند (۹ chunk، `13,005` توکن ورودی / `1,632` خروجی، حدود `$0.0114`). گراف نهایی: `3318` گره، `9726` یال، `214` community نام‌دار. چون prompt استخراج `0.9.121` گرانولاریتی درشت‌تری دارد، نودهای سه سند (`README.md`, `.context/STATE.md`, `.context/SESSION_LOG.md`) کمتر از قبل شدند و نوشتن با `--allow-partial --allow-dedup-shrink` تأیید شد.
+- **راستی‌آزمایی:** `graphify diagnose multigraph` و `graph-health.json` بدون یال گمشده/جداافتاده/جمع‌شده؛ `graphify explain "Mobile light landing before upgrade"` گره تصویری را با `Type: image` نشان می‌دهد؛ `graphify query "deployment runbook database migration readiness"` از اسناد تازه پاسخ می‌دهد؛ `GRAPH_REPORT.md` با آمار corpus (`427` فایل / `251,390` واژه) بازسازی شد؛ اجرای مجدد `extract` بدون فراخوانی LLM و بدون خطا نوشتن را تکرار کرد.
+- **فایل‌های تغییریافته:** `graphify-out/graph.json`, `graphify-out/manifest.json`, `graphify-out/GRAPH_REPORT.md`, `graphify-out/graph.html`, `graphify-out/graph-health.json`, `graphify-out/cost.json`, `.context/STATE.md`, `.context/SESSION_LOG.md`
+- **تسک پیشنهادی بعدی:** کامیت اتمیک و پوش به `origin/main` پس از تأیید کاربر.
+---
+
+## [2026-11-28T01:32:51.980253] Agent: claude
+- **خلاصه کار:** Session completed successfully.
+- **فایل‌های تغییریافته:** none
+- **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
+---
+
+## [2026-11-28T02:10:00+03:30] Agent: claude
+- **خلاصه کار:** راستی‌آزمایی و اصلاح موارد audit فول‌استک. (۱) ابطال سمت سرور نشست: ستون `users.token_version` + مهاجرت `0004`، در `session_stamp` ضرب می‌شود و `POST /auth/logout` با `{refreshToken}` آن را بالا می‌برد. (۲) محدوده مربی در `GET /check-ins` و `GET /users`/`GET /users/{id}` به شاگردان/شعبه/خودش محدود شد. (۳) `forgot-password` و ورود، ایمیل را trim و case-insensitive می‌بینند و ایمیل‌ها lowercase ذخیره می‌شوند. (۴) `PRAGMA foreign_keys=ON` برای SQLite و ۴۰۹ برای حذف حساب دارای پرداخت/برنامه/پیام. (۵) ایندکس‌های FK و زمان‌محور + مهاجرت. (۶) حذف `create_all` از production. (۷) فرانت: logout توکن را قبل از پاک‌کردن استوریج می‌فرستد و صفحه‌بندی حداکثر ۲۰ درخواست بعدی با `page_size=100` می‌زند. (۸) Dockerfile روی Node 22، `ALLOW_HTTP_DEPLOY=false` پیش‌فرض و HEALTHCHECK؛ هدر `X-Robots-Tag: noindex` برای پنل‌ها؛ README و Deviations به‌روز شدند.
+- **راستی‌آزمایی:** `pytest` → `222 passed, 4 xfailed` (۸ تست جدید در `tests/test_audit_hardening.py`)؛ `vitest` → `34` فایل و `260` تست (۲ تست جدید برای logout و سقف صفحه‌بندی)؛ `tsc --noEmit` و `eslint --max-warnings=0` بدون خطا؛ `alembic upgrade head` روی دیتابیس تازه + `alembic check` بدون عملیات جدید؛ بازبینی `PRAGMA` نشان می‌دهد `token_version` و همه ایندکس‌ها ساخته شده‌اند؛ `next.config.mjs` با Node ارزیابی شد و چهار قاعده robots + یازده قاعده کش را برمی‌گرداند.
+- **فایل‌های تغییریافته:** `backend/app/{models,database,main,auth,schemas}.py`, `backend/app/routers/{auth,users,checkins}.py`, `backend/migrations/versions/0004_session_revocation_and_indexes.py`, `backend/tests/{test_audit_hardening,test_security}.py`, `apps/web/src/lib/{api-client.ts,api-client.test.ts}`, `apps/web/src/components/auth/AuthProvider.tsx`, `apps/web/next.config.mjs`, `apps/web/Dockerfile`, `package.json`, `README.md`, `docs/API_CONTRACT_V2.md`, `.context/STATE.md`, `.context/SESSION_LOG.md`
+- **تسک پیشنهادی بعدی:** اجرای `alembic upgrade head` روی دیتابیس موجود، ساخت ایمیج با `ALLOW_HTTP_DEPLOY=true` برای سرور HTTP، و سپس کامیت اتمیک/پوش پس از تأیید کاربر.
+---
+
+## [2026-11-28T01:58:55.297659] Agent: claude
+- **خلاصه کار:** Session completed successfully.
+- **فایل‌های تغییریافته:** none
+- **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
+---
+---
+
+## [2026-11-30T12:30:00+03:30] Agent: claude
+- **خلاصه کار:** افزودن «تاریخ عضویت» و «بازه اشتراک» به فرم ثبت ورزشکار در پنل مدیر/پذیرش و پنل مربی. بخش اختیاری «اشتراک» (پلن، تاریخ عضویت، بازه ۱/۲/۳/۶/۱۲ ماه) با تاریخ پایان مشتق‌شده و مبلغ/تخفیف/جلسات خوانده‌شده از پلن؛ بدون پلن حساب بدون اشتراک ساخته می‌شود. پس از `POST /users`، اشتراک با `POST /memberships` ثبت می‌شود و خطای آن پیام مستقل دارد. برای اینکه مسیر مربی کار کند، `POST /users` فقط برای `role="athlete"` در شعبه خود مربی باز شد و شرط مربی در `POST /memberships` به «شاگردِ خودش یا ورزشکارِ شعبه خودش» گسترش یافت. کد مشترک در `lib/date-input.ts`، `lib/membership-draft.ts` و `components/membership/MembershipAtCreation.tsx` قرار گرفت؛ `Field` به `components/ui` منتقل شد. پروفایل عضو «عضویت از» را از `membership.startDate` می‌خواند.
+- **راستی‌آزمایی:** `pytest` → `228 passed, 4 xfailed` (۶ تست جدید در `tests/test_coach_intake.py`)؛ `vitest` → ۳۵ فایل و `277` تست (۱۲ تست جدید در `lib/membership-draft.test.ts` و ۵ تست جدید در `creation-flows.test.tsx`)؛ `tsc --noEmit` و `eslint` روی فایل‌های تغییریافته بدون خطا. باگ واقعی در همین مسیر پیدا و رفع شد: ناهم‌نامی فیلد شعبه (`branch` در فرم مربی) باعث می‌شد superRefine خطا را روی مسیری بگذارد که فیلدی نداشت و ثبت بی‌صدا بلاک شود.
+- **فایل‌های تغییریافته:** `apps/web/src/lib/{date-input.ts,membership-draft.ts,membership-draft.test.ts}`, `apps/web/src/components/membership/MembershipAtCreation.tsx`, `apps/web/src/components/ui/Field.tsx` (منتقل‌شده), `apps/web/src/app/admin/_components/{NewUserForm.tsx,user-admin.ts,MembershipSheets.tsx,PaymentSheets.tsx,UserAdminSheets.tsx}`, `apps/web/src/app/admin/{plans/page.tsx,coaches/[id]/page.tsx,members/[id]/page.tsx}`, `apps/web/src/app/coach/athletes/new/page.tsx`, `apps/web/src/app/creation-flows.test.tsx`, `backend/app/routers/{users.py,memberships.py}`, `backend/tests/test_coach_intake.py`, `docs/API_CONTRACT_V2.md`, `README.md`, `.context/STATE.md`, `.context/SESSION_LOG.md`
+- **تسک پیشنهادی بعدی:** کامیت اتمیک با مسیرهای صریح (working tree تغییرات کامیت‌نشده نشست قبل را هم دارد) و سپس اجرای دستی هر دو فرم روی سرور واقعی.
+
+## [2026-11-30T12:13:40.034569] Agent: claude
+- **خلاصه کار:** Session completed successfully.
+- **فایل‌های تغییریافته:** none
+- **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
+---
+
+## [2026-12-01T15:10:00+03:30] Agent: freebuff
+- **خلاصه کار:** بازبینی فول‌استک بچ کامیت‌نشده (سخت‌سازی audit + فرم ثبت ورزشکار با اشتراک) و بستن شکاف‌های پیدا‌شده. (۱) مسیر `GET /health` در اپ Next وجود نداشت ولی `HEALTHCHECK` جدید Dockerfile به آن وصل شده بود؛ route اضافه شد. (۲) مربی ترم اول ورزشکار شعبه‌اش را ثبت می‌کرد ولی `GET /memberships`/`GET /memberships/{id}`/`deduct-session` فقط شاگردان برنامه‌دار را می‌دیدند؛ دامنهٔ مربی با `_coach_scope_ids` یکسان شد تا ترمِ تازه‌ثبت‌شده در پروفایل ورزشکار دیده شود. (۳) `POST /memberships` وجود شعبه را چک می‌کرد ولی مالکیت آن را نه؛ اکنون ترم باید در شعبهٔ خود مربی یا شعبهٔ همان ورزشکار ثبت شود. (۴) حذف `STAFF_ROLES` تکراری/بی‌استفاده در `checkins.py` و `id` ثابت در `MembershipAtCreation`. (۵) ۷ تست وابسته به تاریخ (`targetDate` ثابت `2026-12-01`) نسبی شد.
+- **راستی‌آزمایی:** `pytest tests -q` → `229 passed, 4 xfailed` (تست جدید در `tests/test_coach_intake.py` برای شعبهٔ دیگر و برای خواندن ترم ثبت‌شده)؛ `vitest` → ۳۵ فایل و `277` تست؛ `tsc --noEmit` و `eslint --max-warnings=0` با کد خروجی ۰؛ `alembic upgrade head` روی دیتابیس تازه + `alembic check` بدون عملیات جدید؛ اجرای واقعی `next dev` و `GET /health` → `200` با بدنهٔ `{"status":"ok"}`. پیش از رفع، همان اجرا `1 failed, 6 errors` داشت که مستند و رفع شد.
+- **فایل‌های تغییریافته:** `apps/web/src/app/health/route.ts` (جدید)، `backend/app/routers/{memberships,checkins}.py`، `apps/web/src/components/membership/MembershipAtCreation.tsx`، `backend/tests/{test_authz_fixes,test_backend_fixes,test_coach_intake}.py`، `docs/API_CONTRACT_V2.md`، `.context/STATE.md`، `.context/SESSION_LOG.md`
+- **تسک پیشنهادی بعدی:** پوش به `origin/main` پس از تأیید، اجرای دستی دو فرم روی سرور واقعی، و بازسازی `graphify-out` روی کامیت جدید (گراف فعلی برای `d71ad8c` است).

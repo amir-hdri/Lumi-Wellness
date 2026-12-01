@@ -32,7 +32,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import type { Payment } from "@/lib/types";
 import { PAYMENT_STATUS, fullName } from "./admin-data";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { Field } from "./Field";
+import { Field } from "@/components/ui/Field";
 import { PAYMENT_EDITABLE_STATUSES, PAYMENT_METHOD_OPTIONS } from "./user-admin";
 
 const NO_MEMBERSHIP = "none";
