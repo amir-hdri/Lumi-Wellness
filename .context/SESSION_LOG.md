@@ -249,3 +249,9 @@
 - **راستی‌آزمایی:** `pytest` → ۲۳۶ passed, 4 xfailed؛ `vitest` → ۳۵ فایل، ۲۸۷ تست؛ `tsc`، `eslint --max-warnings=0`، `next build` صفر. مرورگری (۳ دور inspector روی build تولیدی، ورود واقعی athlete1): ورود (متن ایمیل بدون برخورد با آیکن در هر دو جهت، رمز بدون هم‌پوشانی، تیتر کوچک، لوگوی بزرگ) PASS؛ داشبورد/برنامه‌ها/عضویت/چک‌این/اهداف PASS؛ فیلدهای تاریخ داخل کارت PASS.
 - **فایل‌های تغییریافته:** `apps/web/src/app/auth/login/page.tsx`، `apps/web/src/app/athlete/{page.tsx,programs/page.tsx,membership/page.tsx,payment-meta.ts,history/page.tsx,checkin/page.tsx,goals/GoalForm.tsx}`، `apps/web/src/lib/{types.ts,payment-receipt.ts}`، `apps/web/src/app/admin/_components/{admin-data.ts,PaymentSheets.tsx}`، `apps/web/src/app/coach/athletes/[id]/page.tsx`، `apps/web/src/components/ui/Input.tsx`، `apps/web/src/app/globals.css`، `apps/web/public/robots.txt`، `backend/app/seed.py`، `.context/STATE.md`، `.context/SESSION_LOG.md`
 - **تسک پیشنهادی بعدی:** ممیزی پنل مربی/ادمین (batch دوم فهرست ممیزی)؛ توکن به httpOnly cookie؛ formatCurrency یکدست + اعداد لاتین باقیمانده؛ metadata صفحات عمومی؛ کنترل تاریخ جلالی.
+
+## [2026-12-02T00:12:11.405050] Agent: freebuff
+- **خلاصه کار:** ممیزی فرانت‌اند + رفع ورود/داشبورد/برنامه‌ها/عضویت/تاریخ‌ها + پوش
+- **فایل‌های تغییریافته:** none
+- **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
+---

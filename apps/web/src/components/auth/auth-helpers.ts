@@ -95,7 +95,13 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     // Never fall through to Axios's raw "Request failed with status code XXX".
     if (response !== undefined) return fallback;
   }
-  if (error instanceof Error && error.message) return error.message;
+  if (error instanceof Error && error.message) {
+    // Axios's own plumbing phrases ("Network Error", "Request failed with
+    // status code 401") are English tooling output, never user copy.
+    if (!/^(Network Error|Request failed with status code \d+)$/i.test(error.message)) {
+      return error.message;
+    }
+  }
   return fallback;
 }
 
