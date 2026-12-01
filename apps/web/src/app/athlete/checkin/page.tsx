@@ -243,8 +243,11 @@ export default function CheckinPage() {
               اگر خروج را فراموش کرده‌اید ثبت کنید، ساعت واقعی پایان را وارد کنید
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <div className="flex-1">
+          {/* overflow-x-auto: Chromium sizes a native datetime control from a
+              locale-format minimum that can exceed a narrow card; keep that
+              overflow inside the card as a swipe instead of an escape. */}
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1 overflow-x-auto">
               <Input
                 type="datetime-local"
                 label="ساعت پایان"
@@ -263,7 +266,7 @@ export default function CheckinPage() {
               variant="outline"
               onClick={handleCorrection}
               disabled={checkOutAtMutation.isPending}
-              className="min-h-11 sm:w-auto"
+              className="min-h-11 sm:w-auto sm:shrink-0"
             >
               {checkOutAtMutation.isPending ? "در حال ثبت…" : "ثبت اصلاح"}
             </CtaButton>
@@ -293,8 +296,8 @@ export default function CheckinPage() {
                     <tr key={checkin.id} className="border-t border-border transition-colors hover:bg-secondary">
                       <td className="whitespace-nowrap py-2.5 pr-4 text-foreground">{formatDate(checkin.checkInTime)}</td>
                       <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{parseApiDate(checkin.checkInTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })}</td>
-                      <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{checkin.checkOutTime ? parseApiDate(checkin.checkOutTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) : "---"}</td>
-                      <td className="whitespace-nowrap py-2.5 pl-4 tabular-nums text-muted-foreground">{checkin.durationMinutes != null ? `${Math.floor(checkin.durationMinutes / 60)}:${String(checkin.durationMinutes % 60).padStart(2, "0")}` : "---"}</td>
+                      <td className="whitespace-nowrap py-2.5 tabular-nums text-muted-foreground">{checkin.checkOutTime ? parseApiDate(checkin.checkOutTime).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) : "—"}</td>
+                      <td className="whitespace-nowrap py-2.5 pl-4 tabular-nums text-muted-foreground">{checkin.durationMinutes != null ? formatPersianNumber(`${Math.floor(checkin.durationMinutes / 60)}:${String(checkin.durationMinutes % 60).padStart(2, "0")}`) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

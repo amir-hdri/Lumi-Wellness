@@ -8,7 +8,6 @@ import {
   Calendar,
   Trophy,
   TrendingUp,
-  Activity,
   Flame,
   QrCode,
   History,
@@ -24,7 +23,7 @@ import { WorkoutExerciseRow } from "./WorkoutExerciseRow";
 import { ReadinessWidget } from "./_components/ReadinessWidget";
 import { SessionDurationChart } from "@/components/analytics/Charts";
 import { PageShell, MicroLabelFa, SectionTitle } from "@/components/twilight/Page";
-import { TwilightCard, RowCard, CtaButton, EmptyState } from "@/components/twilight/controls";
+import { TwilightCard, RowCard, CtaButton } from "@/components/twilight/controls";
 import { GymWorkoutPlayerModal } from "@/components/twilight/GymWorkoutPlayerModal";
 import { BreathingModal } from "@/components/twilight/BreathingModal";
 
@@ -48,7 +47,10 @@ export default function AthleteDashboard() {
 
   const name = user?.firstName;
   const today = new Date();
-  const todayPersian = formatDate(today, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  // Composed manually: Intl's fa-IR full-date emits "۱۴۰۵ آذر ۱۰, سه‌شنبه" —
+  // year-first with a Latin comma, which reads backwards in Persian.
+  const weekdayFa = new Intl.DateTimeFormat("fa-IR", { weekday: "long" }).format(today);
+  const todayPersian = `${weekdayFa}، ${formatDate(today)}`;
 
   if (isLoading) return <Loading />;
   if (isError) return <ErrorDisplay message={error?.message} />;
@@ -56,6 +58,11 @@ export default function AthleteDashboard() {
   const dashboardData = data?.data;
   const currentProgramId = (dashboardData as { currentProgram?: { id: string } } | undefined)?.currentProgram?.id;
   const todayExercises = dashboardData?.todayExercises || [];
+  // A real, runnable day needs both a program and today's exercises. Without
+  // them the hero used to advertise a hardcoded program ("قدرت و هایپرتروفی
+  // بالاتنه"), show "۰ از ۰ حرکت" and offer اجرای تمرین — which opened a modal
+  // of invented exercises and toasted success without recording anything.
+  const hasTodayProgram = Boolean(currentProgramId) && todayExercises.length > 0;
   const stats = dashboardData?.stats;
   const recentGoals = dashboardData?.upcomingGoals || [];
 
@@ -134,35 +141,52 @@ export default function AthleteDashboard() {
         </Link>
       </div>
 
-      {/* Hero: today's program */}
+      {/* Hero: today's program — honest about an empty day */}
       <TwilightCard className="rounded-[1.75rem] p-5 sm:p-6">
         <div className="flex min-w-0 items-start justify-between gap-4">
           <div className="min-w-0">
             <MicroLabelFa className="text-muted-foreground">برنامه تمرینی امروز</MicroLabelFa>
             <h2 className="mt-2 break-words font-serif text-xl font-medium leading-relaxed tracking-tight text-foreground sm:text-2xl">
-              {dashboardData?.currentProgram?.name ?? "قدرت و هایپرتروفی بالاتنه"}
+              {hasTodayProgram
+                ? dashboardData?.currentProgram?.name ?? "برنامه امروز"
+                : "برنامه‌ای برای امروز تعریف نشده"}
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-7 text-muted-foreground">
-              {todayExercises.length > 0
+              {hasTodayProgram
                 ? `${formatPersianNumber(todayExercises.length)} حرکت فعال در برنامه امروز`
-                : "برنامه اضافه بار تدریجی با تمرکز روی حرکات پایه و عضلات میان‌تنه."}
+                : currentProgramId
+                  ? "برنامه فعال دارید، اما برای امروز حرکتی ثبت نشده است."
+                  : "وقتی مربی برنامه امروز شما را ثبت کند، همین‌جا نمایش داده می‌شود."}
             </p>
           </div>
         </div>
-        <div className="mt-5">
-          <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-            <span className="text-muted-foreground">پیشرفت امروز</span>
-            <span className="font-medium tabular-nums text-blush">{formatPersianNumber(Math.round(completionPercent))}٪</span>
+        {hasTodayProgram && (
+          <div className="mt-5">
+            <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+              <span className="text-muted-foreground">پیشرفت امروز</span>
+              <span className="font-medium tabular-nums text-blush">{formatPersianNumber(Math.round(completionPercent))}٪</span>
+            </div>
+            <Progress value={completionPercent} className="h-1.5" indicatorClassName="bg-none bg-blush-solid" />
           </div>
-          <Progress value={completionPercent} className="h-1.5" indicatorClassName="bg-none bg-blush-solid" />
-        </div>
+        )}
         <div className="mt-5 flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs leading-6 text-muted-foreground">
-            {formatPersianNumber(completedExercises)} از {formatPersianNumber(todayExercises.length)} حرکت تکمیل شده
-          </p>
-          <CtaButton variant="cream" onClick={() => setIsPlayerOpen(true)} className="sm:w-auto sm:min-w-36">
-            اجرای تمرین
-          </CtaButton>
+          {hasTodayProgram ? (
+            <>
+              <p className="text-xs leading-6 text-muted-foreground">
+                {formatPersianNumber(completedExercises)} از {formatPersianNumber(todayExercises.length)} حرکت تکمیل شده
+              </p>
+              <CtaButton variant="cream" onClick={() => setIsPlayerOpen(true)} className="sm:w-auto sm:min-w-36">
+                اجرای تمرین
+              </CtaButton>
+            </>
+          ) : (
+            <>
+              <p className="text-xs leading-6 text-muted-foreground">از برنامه‌های تمرینی خود دیدن کنید</p>
+              <CtaButton variant="cream" asChild className="sm:w-auto sm:min-w-36">
+                <Link href="/athlete/programs">مشاهده برنامه‌ها</Link>
+              </CtaButton>
+            </>
+          )}
         </div>
       </TwilightCard>
 
@@ -221,18 +245,20 @@ export default function AthleteDashboard() {
       {/* Today's readiness */}
       <ReadinessWidget />
 
-      {/* Today's exercises */}
-      <div className="flex flex-col gap-3">
-        <SectionTitle
-          action={
-            <span className="font-sans text-xs text-primary">
-              {formatPersianNumber(completedExercises)}/{formatPersianNumber(todayExercises.length)} تکمیل شده
-            </span>
-          }
-        >
-          برنامه تمرینی امروز
-        </SectionTitle>
-        {todayExercises.length > 0 ? (
+      {/* Today's exercises — hidden on an empty day: the hero above already
+          says no program exists, and the old duplicate section advertised a
+          meaningless "۰/۰ تکمیل شده" over the same empty state. */}
+      {hasTodayProgram && (
+        <div className="flex flex-col gap-3">
+          <SectionTitle
+            action={
+              <span className="font-sans text-xs text-primary">
+                {formatPersianNumber(completedExercises)}/{formatPersianNumber(todayExercises.length)} تکمیل شده
+              </span>
+            }
+          >
+            برنامه تمرینی امروز
+          </SectionTitle>
           <div className="flex flex-col gap-2">
             {todayExercises.map((exercise) => {
               const isChecked = exerciseOverrides[exercise.id] ?? exercise.isCompleted;
@@ -254,13 +280,8 @@ export default function AthleteDashboard() {
               );
             })}
           </div>
-        ) : (
-          <EmptyState
-            icon={<Activity className="h-5 w-5" strokeWidth={1.75} />}
-            title="امروز برنامه‌ای ندارید"
-          />
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Weekly progress */}
       <TwilightCard>
@@ -328,7 +349,9 @@ export default function AthleteDashboard() {
         routine={playerRoutine}
         onClose={() => setIsPlayerOpen(false)}
         onFinishWorkout={() => {
-          toast.success("تمرین امروز با موفقیت ثبت شد!");
+          // The player only walks through the routine; it records nothing.
+          // The honest CTA is to mark the exercises, which does persist.
+          toast.success("تمرین تمام شد! برای ثبت پیشرفت، حرکات را در همین صفحه علامت بزنید.");
         }}
       />
 

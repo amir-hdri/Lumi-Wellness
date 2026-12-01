@@ -74,15 +74,24 @@ export function GoalForm({ goal, ownerId, pending, onSubmit, footer }: { goal?: 
       {restored.current && isDirty && <p role="status" className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">پیش‌نویس این نشست بازیابی شد؛ پیش از ذخیره، تغییرها را مرور کنید.</p>}
       <fieldset disabled={busy} className="space-y-5">
         <Input label="عنوان هدف" autoComplete="off" required error={errors.title?.message} placeholder="مثلاً افزایش استقامت…" {...register("title")} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
+        {/* min-w-0 on the columns: a grid item's default min-width:auto lets
+            the Radix Select inflate its track beyond the card in RTL and push
+            the date field off-screen. */}
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <div className="min-w-0 space-y-2">
             <label htmlFor="goal-category" className="text-xs font-medium text-muted-foreground">دسته‌بندی</label>
             <Select value={watch("category")} onValueChange={v => setValue("category", v as Values["category"], { shouldDirty: true, shouldValidate: true })} disabled={busy}>
               <SelectTrigger id="goal-category" aria-label="دسته‌بندی"><SelectValue /></SelectTrigger>
               <SelectContent>{options.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <Input label="مهلت" type="date" required error={errors.deadline?.message} {...register("deadline")} />
+          <div className="min-w-0">
+            {/* overflow-x-auto keeps the native date control's locale-format
+                minimum inside the card on narrow screens. */}
+            <div className="min-w-0 overflow-x-auto">
+              <Input label="مهلت" type="date" required error={errors.deadline?.message} {...register("deadline")} />
+            </div>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Input label="مقدار فعلی" type="number" inputMode="decimal" min={0} step="any" required error={errors.current?.message} {...register("current")} />

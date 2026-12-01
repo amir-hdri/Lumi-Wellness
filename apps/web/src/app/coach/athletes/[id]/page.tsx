@@ -54,6 +54,7 @@ const paymentMethodLabels: Record<Payment["method"], string> = {
   cash: "نقدی",
   wallet: "کیف پول",
   bank_transfer: "انتقال بانکی",
+  online: "آنلاین",
 };
 
 /** What the inline create sheet hands to `useCreateGoal` (athlete + dates added by the caller). */

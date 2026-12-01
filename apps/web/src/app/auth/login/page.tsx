@@ -108,12 +108,12 @@ function SignInContent() {
             disabled={isSubmitting}
             aria-invalid={errors.email ? "true" : "false"}
             aria-describedby={errors.email ? "email-error" : undefined}
-            className={inputClassName}
+            className="h-12 w-full rounded-xl border border-border bg-card pr-4 pl-11 text-sm text-foreground placeholder:text-muted-foreground transition-[color,background-color,border-color,opacity,transform] duration-200 focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
             {...register("email", {
               required: "شماره موبایل، نام کاربری یا ایمیل ضروری است",
             })}
           />
-          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
             <Mail className="h-4 w-4" strokeWidth={1.75} />
           </span>
         </div>
@@ -129,22 +129,22 @@ function SignInContent() {
             id="password"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
-            placeholder="••••••••"
+            placeholder="رمز عبور"
             disabled={isSubmitting}
             aria-invalid={errors.password ? "true" : "false"}
             aria-describedby={errors.password ? "password-error" : undefined}
-            className={`${inputClassName} pl-11`}
+            className={`${inputClassName} ps-11`}
             {...register("password", {
               required: "رمز عبور ضروری است",
               minLength: { value: 6, message: "رمز باید حداقل ۶ کاراکتر باشد" },
             })}
           />
-          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
+          <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
             <Lock className="h-4 w-4" strokeWidth={1.75} />
           </span>
           <button
             type="button"
-            className="absolute left-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="absolute end-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             onClick={() => setShowPassword(!showPassword)}
             aria-label={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
             aria-pressed={showPassword}
@@ -268,10 +268,13 @@ export default function LoginPage() {
         animate="visible"
         className="relative z-10 w-full max-w-[420px] flex flex-col items-center"
       >
-        {/* Centered Brand Header */}
+        {/* Centered Brand Header — logo enters with a gentle scale-in; the
+            greeting stays subordinate to the logo. */}
         <div className="mb-6 flex flex-col items-center text-center">
-          <LumiLogo size="md" variant="auto" glow ariaLabel="Lumi Wellness" />
-          <h1 className="mt-4 font-serif text-3xl font-normal text-foreground sm:text-4xl">
+          <motion.div variants={scaleIn} initial="hidden" animate="visible">
+            <LumiLogo size="lg" variant="auto" glow ariaLabel="Lumi Wellness" />
+          </motion.div>
+          <h1 className="mt-4 font-serif text-2xl font-normal text-foreground sm:text-3xl">
             خوش برگشتی
           </h1>
           <p className="mt-1.5 text-xs text-muted-foreground">

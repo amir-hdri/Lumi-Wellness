@@ -236,7 +236,9 @@ export interface Payment {
   amount: number;
   currency: string;
   status: "pending" | "completed" | "failed" | "refunded" | "cancelled";
-  method: "card" | "cash" | "wallet" | "bank_transfer";
+  // "online" is what the API seed actually writes (backend/app/seed.py) —
+  // leaving it out of this union is how raw "online" leaked into the UI.
+  method: "card" | "cash" | "wallet" | "bank_transfer" | "online";
   referenceId?: string;
   description?: string;
   paidAt?: string;

@@ -62,7 +62,7 @@ const newPaymentSchema = z.object({
       const parsed = toAmount(value);
       return Number.isFinite(parsed) && parsed > 0;
     }, "مبلغ باید عددی بزرگ‌تر از صفر باشد"),
-  method: z.enum(["card", "cash", "wallet", "bank_transfer"]),
+  method: z.enum(["card", "cash", "wallet", "bank_transfer", "online"]),
   membershipId: z.string().optional(),
   description: z.string().trim().max(300, "بیش از حد طولانی است").optional(),
 });
@@ -71,7 +71,7 @@ type NewPaymentFormData = z.infer<typeof newPaymentSchema>;
 
 const editPaymentSchema = z.object({
   status: z.enum(PAYMENT_EDITABLE_STATUSES),
-  method: z.enum(["card", "cash", "wallet", "bank_transfer"]),
+  method: z.enum(["card", "cash", "wallet", "bank_transfer", "online"]),
   notes: z.string().trim().max(300, "بیش از حد طولانی است"),
 });
 

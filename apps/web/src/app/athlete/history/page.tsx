@@ -23,6 +23,7 @@ import { AthleteActivityChart } from "@/components/analytics/Charts";
 import { Loading, ErrorDisplay } from "@/components/ui/DataState";
 import { WeeklyCapsuleChart } from "@/components/twilight/CapsuleChart";
 import { PageShell, PageHeader, SectionTitle, MicroLabelFa } from "@/components/twilight/Page";
+import { paymentMethodLabels, paymentStatusConfig } from "../payment-meta";
 import {
   TwilightCard,
   RowCard,
@@ -387,9 +388,11 @@ export default function HistoryPage() {
                   key={item.id}
                   icon={<Wallet className="h-4 w-4" strokeWidth={1.75} />}
                   title={formatCurrency(item.amount)}
-                  subtitle={`${item.method} · ${formatDate(item.paidAt || item.createdAt)}`}
+                  subtitle={`${paymentMethodLabels[item.method] ?? item.method} · ${formatDate(item.paidAt || item.createdAt)}`}
                   trailing={
-                    <Badge variant={item.status === "completed" ? "success" : "secondary"}>{item.status}</Badge>
+                    <Badge variant={paymentStatusConfig[item.status]?.variant ?? "secondary"}>
+                      {paymentStatusConfig[item.status]?.label ?? item.status}
+                    </Badge>
                   }
                 />
               ))}

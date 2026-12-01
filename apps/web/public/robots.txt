@@ -1,0 +1,8 @@
+# Portals hold account data behind a token and already send
+# X-Robots-Tag: noindex for these path prefixes (next.config.mjs).
+User-agent: *
+Disallow: /athlete
+Disallow: /coach
+Disallow: /admin
+Disallow: /auth
+Allow: /

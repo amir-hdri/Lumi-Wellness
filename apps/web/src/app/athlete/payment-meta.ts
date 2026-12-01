@@ -16,6 +16,7 @@ export const paymentMethodLabels: Record<Payment["method"], string> = {
   cash: "نقدی",
   wallet: "کیف پول",
   bank_transfer: "انتقال بانکی",
+  online: "آنلاین",
 };
 
 export const membershipStatusConfig: Record<

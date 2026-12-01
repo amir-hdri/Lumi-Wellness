@@ -31,6 +31,7 @@ export const PAYMENT_METHOD: Record<Payment["method"], string> = {
   cash: "نقدی",
   wallet: "کیف پول",
   bank_transfer: "انتقال بانکی",
+  online: "آنلاین",
 };
 
 export type SortDir = "asc" | "desc";

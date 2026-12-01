@@ -73,11 +73,21 @@ export default function ProgramsPage() {
     );
   }
 
-  const featured = programs.find((p) => p.status === "active") || programs[0];
-  const featuredCompleted = featured.exercises?.filter((e) => e.isCompleted).length || 0;
-  const featuredTotal = featured.exercises?.length || 1;
+  // The hero and the list come from the same filtered set, so a search/filter
+  // narrows both — the featured card never shows a program the list says
+  // doesn't exist.
+  const featured =
+    filteredPrograms.find((p) => p.status === "active") || filteredPrograms[0];
+  // Optional chains on `featured`: with a search that matches nothing the
+  // filtered set is empty, `featured` is undefined, and the un-chained access
+  // below used to blow the whole section into the error boundary.
+  const featuredCompleted = featured?.exercises?.filter((e) => e.isCompleted).length || 0;
+  const featuredTotal = featured?.exercises?.length || 1;
   const featuredProgress = calculateProgress(featuredCompleted, featuredTotal);
-  const listPrograms = filteredPrograms.filter((p) => p.id !== featured.id);
+  const listPrograms = featured
+    ? filteredPrograms.filter((p) => p.id !== featured.id)
+    : [];
+  const searching = searchQuery.trim().length > 0 || statusFilter !== "all";
 
   return (
     <PageShell>
@@ -86,7 +96,7 @@ export default function ProgramsPage() {
         subtitle="برنامه‌های تمرینی شما"
         action={
           <span className="rounded-full border border-border bg-card px-3 py-1.5 text-[11px] text-primary">
-            {formatPersianNumber(programs.length)} برنامه
+            {formatPersianNumber(filteredPrograms.length)} برنامه
           </span>
         }
       />
@@ -106,44 +116,51 @@ export default function ProgramsPage() {
       />
 
       {/* Featured program hero */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <SectionTitle>برنامه شاخص</SectionTitle>
-          <Badge variant={(statusConfig[featured.status] || statusConfig.draft).variant}>
-            {(statusConfig[featured.status] || statusConfig.draft).label}
-          </Badge>
-        </div>
-        <Link href={`/athlete/programs/${featured.id}`} className="group block">
-          <div className="relative h-48 cursor-pointer overflow-hidden rounded-[26px] border border-logo-ink-inverse/10 shadow-xl">
-            <GymBackdrop />
-            {/* Legibility scrim: inverse-ink captions sit on photography (WCAG 1.4.3) */}
-            <div aria-hidden className="absolute inset-0 z-[5] bg-gradient-to-t from-scrim/85 via-scrim/35 to-transparent" />
-            <div className="absolute inset-0 z-10 flex flex-col justify-end p-6">
-              <MicroLabelFa className="mb-1 text-logo-ink-inverse/90">برنامه ویژه</MicroLabelFa>
-              <h3 className="font-serif text-[26px] font-medium text-logo-ink-inverse transition-colors group-hover:text-logo-ink-inverse">
-                {featured.name}
-              </h3>
-              <p className="mt-1 text-[11px] text-logo-ink-inverse/70 dark:text-muted-foreground">
-                {formatPersianNumber(featuredTotal)} حرکت · {formatPersianNumber(Math.round(featuredProgress))}٪ تکمیل · {formatDate(featured.startDate)} - {formatDate(featured.endDate)}
-              </p>
-            </div>
-            <div className="absolute left-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-logo-ink-inverse/20 bg-scrim/40 text-logo-ink-inverse backdrop-blur-md transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-              <Play className="h-3.5 w-3.5 fill-current" strokeWidth={1.75} />
-            </div>
+      {featured && (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <SectionTitle>برنامه شاخص</SectionTitle>
+            <Badge variant={(statusConfig[featured.status] || statusConfig.draft).variant}>
+              {(statusConfig[featured.status] || statusConfig.draft).label}
+            </Badge>
           </div>
-        </Link>
-      </section>
+          <Link href={`/athlete/programs/${featured.id}`} className="group block">
+            <div className="relative h-48 cursor-pointer overflow-hidden rounded-[26px] border border-logo-ink-inverse/10 shadow-xl">
+              <GymBackdrop />
+              {/* Legibility scrim: inverse-ink captions sit on photography (WCAG 1.4.3) */}
+              <div aria-hidden className="absolute inset-0 z-[5] bg-gradient-to-t from-scrim/85 via-scrim/35 to-transparent" />
+              <div className="absolute inset-0 z-10 flex flex-col justify-end p-6">
+                <MicroLabelFa className="mb-1 text-logo-ink-inverse/90">برنامه ویژه</MicroLabelFa>
+                <h3 className="font-serif text-[26px] font-medium text-logo-ink-inverse transition-colors group-hover:text-logo-ink-inverse">
+                  {featured.name}
+                </h3>
+                <p className="mt-1 text-[11px] text-logo-ink-inverse/70 dark:text-muted-foreground">
+                  {formatPersianNumber(featuredTotal)} حرکت · {formatPersianNumber(Math.round(featuredProgress))}٪ تکمیل · {formatDate(featured.startDate)} - {formatDate(featured.endDate)}
+                </p>
+              </div>
+              <div className="absolute left-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-logo-ink-inverse/20 bg-scrim/40 text-logo-ink-inverse backdrop-blur-md transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                <Play className="h-3.5 w-3.5 fill-current" strokeWidth={1.75} />
+              </div>
+            </div>
+          </Link>
+        </section>
+      )}
+
+      {/* Search/filter miss: shown only when the filtered set is empty, and
+          never under a hero that already presents the single match — the
+          featured card is the whole list for a single-program athlete. */}
+      {searching && !featured && (
+        <EmptyState
+          icon={<Dumbbell className="h-6 w-6" strokeWidth={1.75} />}
+          title="برنامه‌ای یافت نشد"
+          description="با این جستجو یا فیلتر، برنامه‌ای پیدا نشد"
+        />
+      )}
 
       {/* All programs list */}
-      <section className="flex flex-col gap-3">
-        <SectionTitle>همه برنامه‌ها</SectionTitle>
-        {listPrograms.length === 0 ? (
-          <EmptyState
-            icon={<Dumbbell className="h-6 w-6" strokeWidth={1.75} />}
-            title="برنامه‌ای یافت نشد"
-            description="با این جستجو یا فیلتر، برنامه‌ای پیدا نشد"
-          />
-        ) : (
+      {listPrograms.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <SectionTitle>همه برنامه‌ها</SectionTitle>
           <div className="flex flex-col gap-2.5">
             {listPrograms.map((program) => {
               const status = statusConfig[program.status] || statusConfig.draft;
@@ -168,8 +185,8 @@ export default function ProgramsPage() {
               );
             })}
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </PageShell>
   );
 }

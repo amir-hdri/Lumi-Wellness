@@ -4,7 +4,7 @@ import { formatCurrency, formatDateTime } from "./utils";
 export const paymentStatusLabels: Record<Payment["status"], string> = {
   completed: "موفق", pending: "در انتظار", failed: "ناموفق", refunded: "بازگشت‌خورده", cancelled: "لغوشده",
 };
-const methods: Record<Payment["method"], string> = { cash: "نقدی", card: "کارت بانکی", wallet: "کیف پول", bank_transfer: "انتقال بانکی" };
+const methods: Record<Payment["method"], string> = { cash: "نقدی", card: "کارت بانکی", wallet: "کیف پول", bank_transfer: "انتقال بانکی", online: "آنلاین" };
 
 /** Shared receipt for both portals; the filename reflects the actual format. */
 export function downloadPaymentReceipt(payment: Payment) {

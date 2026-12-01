@@ -161,10 +161,10 @@ ATHLETES = [
 ]
 
 PLANS = [
-    {"name": "پایه", "description": "Plan 30 روزه با 10 جلسه", "duration_days": 30, "sessions_count": 10, "price": 5000000, "discount_percent": 0, "features": ["دسترسی به باشگاه", "10 جلسه تمرین"]},
-    {"name": "نقره‌ای", "description": "Plan 60 روزه با 20 جلسه", "duration_days": 60, "sessions_count": 20, "price": 9000000, "discount_percent": 10, "features": ["دسترسی به باشگاه", "20 جلسه تمرین", "مربی شخصی"]},
-    {"name": "طلایی", "description": "Plan 90 روزه نامحدود", "duration_days": 90, "sessions_count": 0, "price": 15000000, "discount_percent": 15, "features": ["دسترسی نامحدود", "مربی شخصی", "برنامه تمرینی اختصاصی"]},
-    {"name": "پلاتینیوم", "description": "Plan 365 روزه نامحدود", "duration_days": 365, "sessions_count": 0, "price": 50000000, "discount_percent": 20, "features": ["دسترسی نامحدود", "مربی شخصی", "برنامه تمرینی اختصاصی", "مشاوره تغذیه"]},
+    {"name": "پایه", "description": "دسترسی استاندارد باشگاه", "duration_days": 30, "sessions_count": 10, "price": 5000000, "discount_percent": 0, "features": ["دسترسی به باشگاه", "۱۰ جلسه تمرین"]},
+    {"name": "نقره‌ای", "description": "با مربی شخصی", "duration_days": 60, "sessions_count": 20, "price": 9000000, "discount_percent": 10, "features": ["دسترسی به باشگاه", "۲۰ جلسه تمرین", "مربی شخصی"]},
+    {"name": "طلایی", "description": "بدون محدودیت جلسه", "duration_days": 90, "sessions_count": 0, "price": 15000000, "discount_percent": 15, "features": ["دسترسی نامحدود", "مربی شخصی", "برنامه تمرینی اختصاصی"]},
+    {"name": "پلاتینیوم", "description": "همه خدمات باشگاه", "duration_days": 365, "sessions_count": 0, "price": 50000000, "discount_percent": 20, "features": ["دسترسی نامحدود", "مربی شخصی", "برنامه تمرینی اختصاصی", "مشاوره تغذیه"]},
 ]
 
 EXERCISES = [

@@ -25,7 +25,7 @@ import type { Payment } from "@/lib/types";
 import { Loading, ErrorDisplay } from "@/components/ui/DataState";
 import { PageShell, PageHeader, SectionTitle, MicroLabelFa } from "@/components/twilight/Page";
 import { TwilightCard, CtaButton, EmptyState } from "@/components/twilight/controls";
-import { paymentMethodLabels } from "../payment-meta";
+import { paymentMethodLabels, paymentStatusConfig } from "../payment-meta";
 
 const PAYMENT_METHODS: Payment["method"][] = ["card", "cash", "wallet", "bank_transfer"];
 
@@ -168,8 +168,9 @@ export default function MembershipPage() {
           <>
             <div className="mt-5 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
               <span className="text-xs text-muted-foreground">جلسات استفاده شده</span>
+              {/* "از" instead of a slash pair: bidi renders "۳ / ۱۰" as "۱۰ / ۳". */}
               <span className="font-sans text-sm font-medium tabular-nums text-foreground">
-                {formatPersianNumber(membership.sessionsUsed)} / {formatPersianNumber(membership.sessionsTotal)}
+                {formatPersianNumber(membership.sessionsUsed)} از {formatPersianNumber(membership.sessionsTotal)}
               </span>
             </div>
             <Progress
@@ -178,8 +179,7 @@ export default function MembershipPage() {
               indicatorClassName="bg-none bg-blush-solid shadow-none"
             />
             <p className="mt-3 text-center font-sans text-2xl font-normal tabular-nums text-blush">
-              {formatPersianNumber(remaining)}
-              <span className="ms-2 text-xs font-normal text-muted-foreground">جلسه باقی‌مانده</span>
+              {formatPersianNumber(remaining)} جلسه باقی‌مانده
             </p>
           </>
         ) : (
@@ -257,8 +257,9 @@ export default function MembershipPage() {
                       )}
                     </div>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      {formatPersianNumber(plan.durationDays)} روز · {formatPersianNumber(plan.sessionsCount)} جلسه
-                      {plan.description ? ` · ${plan.description}` : ""}
+                      {formatPersianNumber(plan.durationDays)} روز ·{" "}
+                      {plan.sessionsCount > 0 ? `${formatPersianNumber(plan.sessionsCount)} جلسه` : "جلسه نامحدود"}
+                      {plan.description && plan.sessionsCount > 0 ? ` · ${plan.description}` : ""}
                     </p>
                   </div>
                   <div className="shrink-0 text-left font-sans">
@@ -337,7 +338,7 @@ export default function MembershipPage() {
         <div className="flex flex-col gap-3">
           <Input
             type="number"
-            label="مبلغ (تومان)"
+            label="مبلغ (ریال)"
             required
             value={shownPayAmount}
             min={1}
@@ -400,7 +401,7 @@ export default function MembershipPage() {
         {payments.length === 0 ? (
           <EmptyState title="پرداختی ثبت نشده" description="هنوز پرداختی انجام نداده‌اید" />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card">
             <Table>
               <TableHeader>
                 <TableRow className="border-b border-border hover:bg-transparent">
@@ -415,10 +416,10 @@ export default function MembershipPage() {
                 {payments.map((p) => (
                   <TableRow key={p.id} className="border-t border-border hover:bg-secondary">
                     <TableCell className="font-medium tabular-nums text-foreground">{formatCurrency(p.amount)}</TableCell>
-                    <TableCell className="text-muted-foreground">{p.method}</TableCell>
+                    <TableCell className="text-muted-foreground">{paymentMethodLabels[p.method] ?? p.method}</TableCell>
                     <TableCell>
-                      <Badge variant={p.status === "completed" ? "success" : "secondary"}>
-                        {p.status === "completed" ? "موفق" : p.status}
+                      <Badge variant={paymentStatusConfig[p.status]?.variant ?? "secondary"}>
+                        {paymentStatusConfig[p.status]?.label ?? p.status}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(p.paidAt || p.createdAt)}</TableCell>

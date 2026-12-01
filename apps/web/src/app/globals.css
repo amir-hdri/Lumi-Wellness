@@ -309,9 +309,25 @@ body[data-pwa-banner="visible"] #main {
   border-color: var(--color-input);
 }
 
-/* Keep text inputs readable without triggering the mobile Safari focus zoom. */
+/* Native date/time controls refuse to shrink below their intrinsic width
+   (min-width:auto), so a datetime-local or date input inside a narrow card
+   overflows past the card edge in RTL layouts. width:100% only wins once the
+   automatic minimum is zeroed. */
+input[type="date"],
+input[type="datetime-local"],
+input[type="time"] {
+  min-width: 0;
+  /* A flex/grid item only gets the inflate-to-min-content automatic minimum
+     while its overflow is visible; clipping it also stops the escape. */
+  overflow-x: hidden;
+}
+
+/* Keep text inputs readable without triggering the mobile Safari focus zoom.
+   Temporal (date/time) controls are exempt: Chromium sizes them from a
+   locale-formatted minimum that scales with font size, and at 1rem that
+   minimum is wider than a phone card (they fall back to text-sm below). */
 @media (max-width: 767px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="date"]):not([type="datetime-local"]):not([type="time"]), textarea, select {
     font-size: 1rem !important;
   }
 }

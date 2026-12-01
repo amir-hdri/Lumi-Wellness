@@ -14,11 +14,17 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type = "text", label, error, hint, id, startAdornment, endAdornment, "aria-describedby": describedBy, "aria-invalid": invalid, ...props }, ref) => {
+  ({ className, type = "text", label, error, hint, id, startAdornment, endAdornment, size, "aria-describedby": describedBy, "aria-invalid": invalid, ...props }, ref) => {
     const generatedId = React.useId();
     const inputId = id ?? `input-${generatedId}`;
     const errorId = `${inputId}-error`;
     const hintId = `${inputId}-hint`;
+    // Native date/time controls carry a ~20-character preferred width (the
+    // `size` attribute default). On narrow RTL cards that preferred width
+    // leaks out of the card (Chromium enforces a fit-content minimum on these
+    // controls), so a tiny size lets the w-full rule own the width instead.
+    const isTemporal = type === "date" || type === "datetime-local" || type === "time";
+    const temporalSize = isTemporal ? (size ?? 1) : size;
 
     return (
       <div className="w-full space-y-2">
@@ -44,6 +50,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:border-primary",
               "disabled:cursor-not-allowed disabled:opacity-50",
               "transition-colors",
+              // A native date/time control's minimum width scales with its
+              // font size; 14px keeps that minimum inside a phone card where
+              // 16px (the mobile zoom guard) pushed it past the card edge.
+              isTemporal && "text-sm",
               startAdornment && "ps-11",
               endAdornment && "pe-11",
               error
@@ -54,6 +64,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? true : invalid}
             aria-describedby={[describedBy, error ? errorId : hint ? hintId : null].filter(Boolean).join(" ") || undefined}
             ref={ref}
+            size={temporalSize}
             {...props}
           />
           {startAdornment && (
