@@ -225,3 +225,9 @@
 - **راستی‌آزمایی:** `pytest tests -q` → **۲۳۶ passed, 4 xfailed** (۷ تست workflow؛ دو تست جدید برای سقف خروج صریح — یکی ابتدا شکست خورد چون بازهٔ خروج تست زیر سقف بود و اصلاح شد)؛ `vitest` → ۳۵ فایل و **۲۸۵ تست** سبز؛ `tsc --noEmit` و `eslint --max-warnings=0` با کد خروجی ۰. راستی‌آزمایی مرورگری این نشست انجام نشد.
 - **فایل‌های تغییریافته:** `backend/app/routers/checkins.py`، `backend/tests/{test_checkin_workflow.py,test_attendance_timezones.py,conftest.py}`، `apps/web/src/components/ui/Select.tsx`، `apps/web/src/lib/{utils.ts,utils.test.ts,mock-service.ts}`، `apps/web/src/app/admin/{desk,checkins}/page.tsx`، `apps/web/src/app/admin/members/[id]/page.tsx`، `apps/web/src/app/athlete/{checkin,membership}/page.tsx`، `apps/web/src/app/athlete/history/{page.tsx,HistoryDetails.tsx}`، `.context/STATE.md`، `.context/SESSION_LOG.md`
 - **تسک پیشنهادی بعدی:** راستی‌آزمایی مرورگری سقف جلسه و تایمر زنده؛ گروه‌بندی روز تقویم (`calendar-utils.ts`، `capsule-chart-data.ts`)؛ P2ها (CSP nonce، lazy selectin، observability، حذف zustand)؛ ۲۹ آسیب‌پذیری وابستگی GitHub.
+
+## [2026-12-01T21:15:54.724119] Agent: freebuff
+- **خلاصه کار:** بازبینی و تکمیل تغییرات نیمه‌کاره و پوش به origin/main
+- **فایل‌های تغییریافته:** none
+- **تسک پیشنهادی بعدی:** Check .context/STATE.md for next planned task.
+---
