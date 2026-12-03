@@ -267,3 +267,9 @@
 - **راستی‌آزمایی:** ورود واقعی مدیر و ورزشکار (پس از رفع CORS)، `OPTIONS /auth/login` از `400` به `200`. `/admin/payments`: ردیف «آنلاین» با Badge درست، بدون enum خام/undefined. `/admin/notifications`: EmptyState «اعلانی دریافت نشده است»، چیپ «اشتراک‌های در حال انقضا (۳۰ روز)» و ارسال واقعی → **۲ گیرنده از ۱۸ کاربر فعال** (فیلتر سرور تأیید شد). `/admin/desk`: تایپ ۳۶ کاراکتری شناسه → فقط **یک** `GET /api/v1/users/{id}` و کارت «عضو یافت شد». `/athlete/membership`: «فعال»، «۳ از ۱۰»، «۷ جلسه باقی‌مانده». رسید پرداخت: روش «آنلاین»، وضعیت «موفق». بدون خطای کنسول و بدون متن خام. `pytest tests -q` → **۲۳۸ passed, 4 xfailed**؛ `vitest` → ۲۸۸ تست؛ `tsc`/`eslint`/`next build` صفر؛ md5 دیتابیس واقعی بدون تغییر.
 - **فایل‌های تغییریافته:** `backend/app/config.py`، `backend/tests/test_cors.py`، `.context/STATE.md`، `.context/SESSION_LOG.md`
 - **تسک پیشنهادی بعدی:** مهاجرت zod v4؛ توکن به httpOnly cookie؛ CSP nonce؛ input تاریخ جلالی؛ بازسازی `graphify-out`.
+
+## [2026-12-04T03:10:00+03:30] Agent: buffy
+- **خلاصه کار:** پس از پوش، هشدار GitHub Dependabot نشان داد ۵ آلارم باز (۱ critical) روی شاخهٔ پیش‌فرض است که `npm audit` نمی‌بیندش چون پایتونی است: `certifi==2026.7.22` (CVE-2026-144304، زنجیرهٔ CA امضاکنندهٔ نفوذشدهٔ eMudhra؛ نسخهٔ وصله‌شده 2026.10.18 به بعد). پین به `certifi==2026.10.19` ارتقا یافت و در venv هم نصب شد.
+- **راستی‌آزمایی:** `./venv/bin/python -c "import certifi; print(certifi.__version__)"` → 2026.10.19؛ `pytest tests -q` → **۲۳۸ passed, 4 xfailed**؛ md5 دیتابیس واقعی بدون تغییر. آلارم‌های باقی‌مانده: zod (۲ تا high، نیازمند مهاجرت v4) و minimatch/brace-expansion (moderate، فقط dev و در زنجیرهٔ eslint).
+- **فایل‌های تغییریافته:** `backend/requirements.txt`، `.context/SESSION_LOG.md`
+- **تسک پیشنهادی بعدی:** مهاجرت zod v4؛ به‌روزرسانی زنجیرهٔ eslint/typescript-eslint برای رفع minimatch؛ توکن به httpOnly cookie؛ CSP nonce؛ input تاریخ جلالی.
