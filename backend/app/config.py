@@ -12,8 +12,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
-    # CORS — environment-based origin list (comma-separated)
-    CORS_ORIGINS: str = "http://localhost:3000"
+    # CORS — environment-based origin list (comma-separated). Both loopback
+    # spellings are in the default: the frontend must bind 127.0.0.1, so a
+    # browser opened there sends `Origin: http://127.0.0.1:3000` and the
+    # preflight was rejected while only `localhost` was listed.
+    CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     # Optional regex for origins that cannot be enumerated — every Vercel
     # preview deployment gets its own hostname, so the frontend origin varies
     # per deploy. Matched against the full Origin header.

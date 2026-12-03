@@ -78,3 +78,33 @@ def test_explicit_origin_list_still_allowed():
     )
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == "https://gymapp.ir"
+
+
+def test_default_origins_cover_both_loopback_spellings():
+    """Both `localhost` and `127.0.0.1` on the dev port must pass preflight.
+
+    The dev server binds 127.0.0.1 (the safe default on Windows/macOS), so the
+    browser sends `Origin: http://127.0.0.1:3000`; listing only `localhost`
+    answered the preflight with 400 and the login form failed with a generic
+    "ورود ناموفق" while the same credentials worked over `localhost`.
+    """
+    env = {k: v for k, v in os.environ.items() if k != "CORS_ORIGINS"}
+    env.update({"SECRET_KEY": "test-only-key-with-at-least-32-bytes", "ENVIRONMENT": "development"})
+    script = (
+        "from fastapi.testclient import TestClient\n"
+        "from app.main import app\n"
+        "client = TestClient(app)\n"
+        "for origin in ('http://localhost:3000', 'http://127.0.0.1:3000'):\n"
+        "    r = client.get('/health', headers={'Origin': origin})\n"
+        "    print(r.headers.get('access-control-allow-origin', ''))\n"
+    )
+    r = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=BACKEND,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.split() == ["http://localhost:3000", "http://127.0.0.1:3000"]
