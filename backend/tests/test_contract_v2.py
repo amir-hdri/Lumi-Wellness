@@ -658,6 +658,36 @@ def test_notification_broadcast_everyone(client, tokens):
     assert result["sent"] >= 13, f"sent={result['sent']}"
 
 
+def test_notification_broadcast_expiring_audience_only_reaches_ending_terms(client, tokens, seeded):
+    """`expiringDays` must narrow the fan-out to members with a term ending soon.
+
+    The admin UI has always offered an «اشتراک‌های در حال انقضا» audience, but
+    the server ignored it and mailed the entire roster.
+    """
+    memberships = _data(client.get(f"{API}/memberships", headers=tokens["ADH"],
+                                   params={"user_id": seeded["athlete1_id"], "page_size": 100}))
+    assert memberships, "fixture must seed a membership for athlete1"
+    membership = memberships[0]
+    now = datetime.now(timezone.utc)
+    updated = _data(client.put(f"{API}/memberships/{membership['id']}", headers=tokens["ADH"], json={
+        "endDate": (now + timedelta(days=10)).isoformat(), "status": "active"}))
+    assert updated["status"] == "active"
+
+    result = _data(client.post(f"{API}/notifications/broadcast", headers=tokens["ADH"], json={
+        "title": "Expiring", "message": "Your term ends soon", "expiringDays": 30}))
+    assert result["sent"] >= 1, result
+
+    athlete_inbox = _data(client.get(f"{API}/notifications", headers=seeded["athlete1_h"],
+                                     params={"page_size": 100}))
+    assert any(n["title"] == "Expiring" for n in athlete_inbox)
+
+    # A coach holds no membership, so the expiring filter alone must exclude
+    # them even though no role filter was sent.
+    coach_inbox = _data(client.get(f"{API}/notifications", headers=seeded["coach1_h"],
+                                   params={"page_size": 100}))
+    assert not any(n["title"] == "Expiring" for n in coach_inbox)
+
+
 def test_notification_broadcast_validation_and_role_gate(client, tokens):
     assert client.post(f"{API}/notifications/broadcast", headers=tokens["ADH"],
                        json={"title": "T", "message": "M",

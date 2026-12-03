@@ -20,6 +20,7 @@ import {
   useVoidCheckIn,
 } from "@/hooks/use-api";
 import { formatDateTime, formatPersianNumber, parseApiDate } from "@/lib/utils";
+import { apiErrorMessage } from "@/components/auth/auth-helpers";
 import type { CheckIn, User } from "@/lib/types";
 import { fullName } from "../_components/admin-data";
 import { ConfirmDialog } from "../_components/ConfirmDialog";
@@ -71,10 +72,6 @@ function resolveName(checkIn: CheckIn, byId: Map<string, User>): string {
   if (checkIn.user) return fullName(checkIn.user) || checkIn.userId;
   const known = byId.get(checkIn.userId);
   return known ? fullName(known) || checkIn.userId : checkIn.userId;
-}
-
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
 }
 
 export default function CheckInsPage() {
@@ -130,7 +127,7 @@ export default function CheckInsPage() {
       { id: session.id, checkOutTime: iso },
       {
         onSuccess: () => toast.success(`خروج ${resolveName(session, byId)} ثبت شد`),
-        onError: (err) => toast.error(errorMessage(err, "ثبت خروج ناموفق بود")),
+        onError: (err) => toast.error(apiErrorMessage(err, "ثبت خروج ناموفق بود")),
         onSettled: () => setActingId(null),
       }
     );
@@ -144,7 +141,7 @@ export default function CheckInsPage() {
         toast.success(`حضور ${name} باطل شد`);
         setVoidTarget(null);
       },
-      onError: (err) => toast.error(errorMessage(err, "ابطال حضور ناموفق بود")),
+      onError: (err) => toast.error(apiErrorMessage(err, "ابطال حضور ناموفق بود")),
     });
   }
 

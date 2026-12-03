@@ -253,7 +253,7 @@ export default function AthleteDashboard() {
           <SectionTitle
             action={
               <span className="font-sans text-xs text-primary">
-                {formatPersianNumber(completedExercises)}/{formatPersianNumber(todayExercises.length)} تکمیل شده
+                {formatPersianNumber(completedExercises)} از {formatPersianNumber(todayExercises.length)} تکمیل شده
               </span>
             }
           >
@@ -329,7 +329,7 @@ export default function AthleteDashboard() {
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="text-sm font-medium text-foreground">{goal.title}</span>
                 <span className="text-xs text-muted-foreground">
-                  {formatPersianNumber(goal.currentValue)}/{formatPersianNumber(goal.targetValue)} {goal.unit}
+                  {formatPersianNumber(goal.currentValue)} از {formatPersianNumber(goal.targetValue)} {goal.unit}
                 </span>
               </div>
               <Progress value={calculateProgress(goal.currentValue, goal.targetValue)} className="h-1.5" indicatorClassName="bg-none bg-blush-solid" />

@@ -19,6 +19,7 @@ import {
   useUsers,
 } from "@/hooks/use-api";
 import { formatDateTime, formatElapsedClock, formatPersianNumber, parseApiDate } from "@/lib/utils";
+import { apiErrorMessage } from "@/components/auth/auth-helpers";
 import type { CheckIn, User } from "@/lib/types";
 import { fullName } from "../_components/admin-data";
 import { PageHeader } from "../_components/PageHeader";
@@ -43,10 +44,6 @@ function memberName(checkIn: CheckIn, byId: Map<string, User>): string {
   return known ? fullName(known) || checkIn.userId : checkIn.userId;
 }
 
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
-}
-
 export default function DeskPage() {
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -67,7 +64,14 @@ export default function DeskPage() {
   const checkOut = useCheckOut();
 
   const trimmed = code.trim();
-  const preview = useUser(trimmed || undefined);
+  // Debounce the member lookup: an id is 36 characters, so a request per
+  // keystroke both spams the API with 404s and flickers the preview card.
+  const [previewCode, setPreviewCode] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPreviewCode(trimmed), 300);
+    return () => window.clearTimeout(timer);
+  }, [trimmed]);
+  const preview = useUser(previewCode || undefined);
   const lastMember = useUser(lastCode ?? undefined);
 
   const byId = useMemo(() => {
@@ -101,7 +105,7 @@ export default function DeskPage() {
     }
     setCodeError(null);
     const known = byId.get(next);
-    const previewName = preview.data?.data && next === trimmed ? fullName(preview.data.data) : "";
+    const previewName = preview.data?.data && next === previewCode ? fullName(preview.data.data) : "";
     const name = (known && fullName(known)) || previewName || undefined;
     qrCheckIn.mutate(next, {
       onSuccess: () => {
@@ -110,14 +114,17 @@ export default function DeskPage() {
         setCode("");
         toast.success(name ? `ورود ${name} ثبت شد` : "ورود عضو ثبت شد");
       },
-      onError: (err) => toast.error(errorMessage(err, "ثبت ورود ناموفق بود")),
+      onError: (err) =>
+        toast.error(
+          apiErrorMessage(err, "ثبت ورود ناموفق بود؛ ممکن است ورود این عضو از قبل باز باشد")
+        ),
     });
   }
 
   function handleCheckout(session: CheckIn) {
     checkOut.mutate(session.id, {
       onSuccess: () => toast.success(`خروج ${memberName(session, byId)} ثبت شد`),
-      onError: (err) => toast.error(errorMessage(err, "ثبت خروج ناموفق بود")),
+      onError: (err) => toast.error(apiErrorMessage(err, "ثبت خروج ناموفق بود")),
     });
   }
 
@@ -162,7 +169,7 @@ export default function DeskPage() {
             error={codeError}
           />
 
-          {trimmed.length > 0 && (
+          {trimmed.length > 0 && previewCode === trimmed && (
             <div className="mt-4 rounded-2xl border border-border bg-muted/40 p-4" aria-live="polite">
               {preview.isLoading ? (
                 <p className="text-sm leading-6 text-muted-foreground">در حال یافتن عضو…</p>

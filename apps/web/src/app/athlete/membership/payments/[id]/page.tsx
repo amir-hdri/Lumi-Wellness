@@ -12,6 +12,7 @@ import { Loading, ErrorDisplay } from "@/components/ui/DataState";
 import { PageShell, PageHeader, SectionTitle, MicroLabelFa } from "@/components/twilight/Page";
 import { TwilightCard } from "@/components/twilight/controls";
 import { downloadPaymentReceipt, paymentStatusLabels } from "@/lib/payment-receipt";
+import { paymentMethodLabels } from "../../../payment-meta";
 
 export default function InvoiceDetailPage() {
   const params = useParams<{ id: string }>();
@@ -60,11 +61,15 @@ export default function InvoiceDetailPage() {
           </div>
           <div className="space-y-1">
             <MicroLabelFa>روش پرداخت</MicroLabelFa>
-            <p className="text-sm font-medium text-foreground">{p.method}</p>
+            <p className="text-sm font-medium text-foreground">
+              {paymentMethodLabels[p.method] ?? p.method}
+            </p>
           </div>
           <div className="space-y-1">
             <MicroLabelFa>وضعیت</MicroLabelFa>
-            <p className="text-sm font-medium text-foreground">{isCompleted ? "موفق" : p.status}</p>
+            <p className="text-sm font-medium text-foreground">
+              {paymentStatusLabels[p.status] ?? p.status}
+            </p>
           </div>
           <div className="space-y-1">
             <MicroLabelFa>توضیحات</MicroLabelFa>

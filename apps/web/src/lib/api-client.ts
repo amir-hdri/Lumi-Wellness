@@ -720,13 +720,18 @@ export class ApiClient {
     return res.data;
   }
 
-  /** Fans out to every user matching `role` / `branchId` (both optional = everyone). */
+  /**
+   * Fans out to every user matching `role` / `branchId` / `expiringDays`
+   * (all optional = everyone). `expiringDays` keeps members whose active term
+   * ends within that many days.
+   */
   async broadcastNotification(data: {
     title: string;
     message: string;
     type?: Notification["type"];
     role?: UserRole;
     branchId?: string;
+    expiringDays?: number;
   }): Promise<ApiResponse<{ sent: number }>> {
     const res = await this.client.post<ApiResponse<{ sent: number }>>("/notifications/broadcast", data);
     return res.data;

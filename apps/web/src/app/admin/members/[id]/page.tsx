@@ -19,7 +19,7 @@ import { UserRowActions } from "../../_components/UserRowActions";
 import { MembershipFormSheet, FreezeSheet, useUnfreezeMembershipAction } from "../../_components/MembershipSheets";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { MembershipApproval } from "../../_components/MembershipApproval";
-import { PAYMENT_METHOD } from "../../_components/admin-data";
+import { PAYMENT_METHOD, PAYMENT_STATUS } from "../../_components/admin-data";
 
 const statusMap = USER_STATUS;
 
@@ -130,7 +130,8 @@ export default function MemberProfilePage() {
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">جلسات</span>
           <div className="mt-3">
             <span className="font-sans text-2xl font-normal tabular-nums tracking-tight text-foreground">
-              {formatPersianNumber(membership?.sessionsUsed ?? 0)} / {formatPersianNumber(membership?.sessionsTotal ?? 0)}
+              {/* "از" rather than a slash: bidi renders "۰ / ۲۰" as "۲۰ / ۰". */}
+              {formatPersianNumber(membership?.sessionsUsed ?? 0)} از {formatPersianNumber(membership?.sessionsTotal ?? 0)}
             </span>
             <Progress
               value={((membership?.sessionsUsed || 0) / (membership?.sessionsTotal || 1)) * 100}
@@ -148,11 +149,16 @@ export default function MemberProfilePage() {
         </TabsList>
 
         <TabsContent value="goals" className="space-y-3">
+          {goals.length === 0 && (
+            <p className="rounded-2xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+              هدفی برای این عضو ثبت نشده است.
+            </p>
+          )}
           {goals.map((goal) => (
             <TwilightCard key={goal.id}>
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-sm font-medium text-foreground">{goal.title}</span>
-                <span className="text-xs text-muted-foreground">{formatPersianNumber(goal.currentValue)}/{formatPersianNumber(goal.targetValue)} {goal.unit}</span>
+                <span className="text-xs text-muted-foreground">{formatPersianNumber(goal.currentValue)} از {formatPersianNumber(goal.targetValue)} {goal.unit}</span>
               </div>
               <Progress value={goal.targetValue > 0 ? (goal.currentValue / goal.targetValue) * 100 : 0} indicatorClassName="bg-none bg-blush-solid" />
             </TwilightCard>
@@ -172,11 +178,22 @@ export default function MemberProfilePage() {
                 </tr>
               </thead>
               <tbody>
+                {payments.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-6 text-center text-sm text-muted-foreground">
+                      پرداختی برای این عضو ثبت نشده است.
+                    </td>
+                  </tr>
+                )}
                 {payments.map((p) => (
                   <tr key={p.id} className="border-t border-border hover:bg-secondary">
                     <td className={`${tdClass} font-medium text-foreground`}>{formatCurrency(p.amount)}</td>
                     <td className={tdClass}>{PAYMENT_METHOD[p.method] ?? p.method}</td>
-                    <td className={tdClass}><Badge variant={p.status === "completed" ? "success" : "warning"}>{p.status === "completed" ? "موفق" : "معلق"}</Badge></td>
+                    <td className={tdClass}>
+                      <Badge variant={PAYMENT_STATUS[p.status]?.variant ?? "secondary"}>
+                        {PAYMENT_STATUS[p.status]?.label ?? p.status}
+                      </Badge>
+                    </td>
                     <td className={tdClass}>{formatDateTime(p.createdAt)}</td>
                   </tr>
                 ))}

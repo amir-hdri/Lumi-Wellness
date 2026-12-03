@@ -940,7 +940,7 @@ export function useCreateNotification() {
 export function useBroadcastNotification() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { title: string; message: string; type?: Notification["type"]; role?: User["role"]; branchId?: string }) =>
+    mutationFn: (data: { title: string; message: string; type?: Notification["type"]; role?: User["role"]; branchId?: string; expiringDays?: number }) =>
       USE_MOCK ? mockService.broadcastNotification(data) : api.broadcastNotification(data),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["notifications"] }); },
   });

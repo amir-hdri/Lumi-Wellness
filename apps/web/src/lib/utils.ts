@@ -48,7 +48,10 @@ export function formatDateTime(date: string | Date): string {
 }
 
 export function formatRelativeTime(date: string | Date): string {
-  const d = typeof date === "string" ? new Date(date) : date;
+  // API datetimes are offset-less UTC instants — `new Date(...)` would read
+  // them as local wall time and report "۳ ساعت پیش" for a message sent just
+  // now (or a future time) in any timezone east of UTC.
+  const d = typeof date === "string" ? parseApiDate(date) : date;
   const now = new Date();
   const diffMs = now.getTime() - d.getTime();
   const diffMins = Math.floor(diffMs / 60000);
@@ -116,7 +119,9 @@ export function calculateProgress(current: number, target: number): number {
 }
 
 export function calculateDaysRemaining(targetDate: string | Date): number {
-  const target = typeof targetDate === "string" ? new Date(targetDate) : targetDate;
+  // `targetDate` is a calendar day from the API; reading an offset-less value
+  // as UTC keeps "روز باقی‌مانده" from slipping a day west of UTC.
+  const target = typeof targetDate === "string" ? parseApiDate(targetDate) : targetDate;
   const now = new Date();
   const diffMs = target.getTime() - now.getTime();
   return Math.ceil(diffMs / 86400000);

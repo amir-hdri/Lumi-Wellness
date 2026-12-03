@@ -4,6 +4,7 @@ import { Activity, Dumbbell, Flame, Moon, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { apiErrorMessage } from "@/components/auth/auth-helpers";
 import { useReadiness, useReadinessHistory } from "@/hooks/use-readiness";
 import { formatDate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -50,7 +51,7 @@ export function ReadinessWidget() {
     if (!userId || mutation.isPending) return;
     mutation.mutate(state, {
       onSuccess: () => toast.success(`وضعیت امروز ثبت شد: ${labelFor(state)}`),
-      onError: (e) => toast.error((e as Error)?.message || "ثبت وضعیت ناموفق بود"),
+      onError: (e) => toast.error(apiErrorMessage(e, "ثبت وضعیت ناموفق بود")),
     });
   };
 

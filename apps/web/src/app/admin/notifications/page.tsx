@@ -31,17 +31,20 @@ const modeLabels: Record<Mode, string> = {
 const targetOptions = [
   { value: "all", label: "همه اعضا" },
   { value: "active", label: "اعضای فعال" },
-  { value: "expiring", label: "اشتراک‌های در حال انقضا" },
+  { value: "expiring", label: "اشتراک‌های در حال انقضا (۳۰ روز)" },
   { value: "coaches", label: "مربیان" },
 ];
 
-/** Chip value → broadcast role filter. `expiring` has no server filter, so it reaches athletes. */
+/** Chip value → broadcast role filter. `expiring` narrows further by end date. */
 const targetRole: Record<string, UserRole | undefined> = {
   all: undefined,
   active: "athlete",
   expiring: "athlete",
   coaches: "coach",
 };
+
+/** Window behind the «اشتراک‌های در حال انقضا» audience. */
+const EXPIRING_DAYS = 30;
 
 interface SentLogEntry {
   id: string;
@@ -126,6 +129,7 @@ export default function BroadcastPage() {
     );
 
   const userList = useMemo(() => users.data?.data ?? [], [users.data]);
+  const receivedList = useMemo(() => received.data?.data ?? [], [received.data]);
   const pending = broadcast.isPending || createNotification.isPending;
 
   const validate = (single: boolean): boolean => {
@@ -165,6 +169,7 @@ export default function BroadcastPage() {
         title: title.trim(),
         message: message.trim(),
         role: targetRole[target],
+        expiringDays: target === "expiring" ? EXPIRING_DAYS : undefined,
       });
       const count = result.data?.sent ?? 0;
       pushEntry({
@@ -227,8 +232,19 @@ export default function BroadcastPage() {
       />
       <section className="space-y-3">
         <SectionTitle>اعلان‌ها و درخواست‌های دریافتی</SectionTitle>
-        {received.isLoading ? <Loading /> : received.isError ? <ErrorDisplay message={received.error?.message} /> :
-          (received.data?.data ?? []).map((notification) => (
+        {received.isLoading ? <Loading /> : received.isError ? (
+          <ErrorDisplay
+            message="اعلان‌های دریافتی بارگذاری نشد"
+            onRetry={() => void received.refetch()}
+          />
+        ) : receivedList.length === 0 ? (
+          <EmptyState
+            icon={<Bell strokeWidth={1.75} className="h-5 w-5" />}
+            title="اعلانی دریافت نشده است"
+            description="درخواست تمدید و اعلان‌های خطاب به شما اینجا نمایش داده می‌شوند"
+          />
+        ) :
+          receivedList.map((notification) => (
             <div key={notification.id} className="rounded-2xl border border-border bg-card p-4">
               <p className="text-sm font-medium">{notification.title}</p>
               <p className="mt-1 text-xs text-muted-foreground">{notification.message}</p>

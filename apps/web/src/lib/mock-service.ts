@@ -1087,10 +1087,19 @@ export const mockService = {
 
   async broadcastNotification(data: {
     title: string; message: string; type?: Notification["type"]; role?: UserRole; branchId?: string;
+    expiringDays?: number;
   }): Promise<ApiResponse<{ sent: number }>> {
     await sleep(DELAY);
+    const now = Date.now();
+    const horizon = data.expiringDays ? now + data.expiringDays * 86_400_000 : null;
     const recipients = mockUsers.filter((u) =>
-      (!data.role || u.role === data.role) && (!data.branchId || u.branchId === data.branchId));
+      (!data.role || u.role === data.role) &&
+      (!data.branchId || u.branchId === data.branchId) &&
+      (horizon === null || mockMemberships.some((m) => {
+        if (m.userId !== u.id || m.status !== "active") return false;
+        const ends = new Date(m.endDate).getTime();
+        return ends >= now && ends <= horizon;
+      })));
 
     for (const recipient of recipients) {
       mockNotifications[recipient.id] ??= createMockNotifications(recipient.id);

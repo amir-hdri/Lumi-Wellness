@@ -6,7 +6,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { PAYMENT_STATUS } from "../_components/admin-data";
+import { PAYMENT_METHOD, PAYMENT_STATUS } from "../_components/admin-data";
 import { PageShell, PageHeader, SectionTitle } from "@/components/twilight/Page";
 import { TwilightCard, StatCard, EmptyState } from "@/components/twilight/controls";
 import { Badge } from "@/components/ui/Badge";
@@ -17,18 +17,14 @@ import { RevenueChart } from "@/components/analytics/Charts";
 import { PaymentRowActions, NewPaymentSheet } from "../_components/PaymentSheets";
 import { ReceiptText } from "lucide-react";
 
-const methodLabels: Record<string, string> = {
-  card: "کارت",
-  cash: "نقدی",
-  wallet: "کیف پول",
-  bank_transfer: "حواله بانکی",
-};
-
+// One shared label map: the local copy here was missing `online`, so every
+// online payment rendered an empty method badge.
 const methodVariants: Record<string, "default" | "secondary" | "outline" | "info"> = {
   card: "default",
   cash: "secondary",
   wallet: "info",
   bank_transfer: "outline",
+  online: "info",
 };
 
 const tableHeadCell = "whitespace-nowrap px-4 py-3 text-right align-middle text-[10px] font-semibold text-muted-foreground";
@@ -104,8 +100,8 @@ export default function PaymentsPage() {
                       <td className={`${tableCell} font-medium text-foreground`}>{payment.user ? `${payment.user.firstName} ${payment.user.lastName}` : payment.userId}</td>
                       <td className={`${tableCell} font-medium tabular-nums text-foreground`}>{formatCurrency(payment.amount)}</td>
                       <td className={tableCell}>
-                        <Badge variant={methodVariants[payment.method]}>
-                          {methodLabels[payment.method]}
+                        <Badge variant={methodVariants[payment.method] ?? "secondary"}>
+                          {PAYMENT_METHOD[payment.method] ?? payment.method}
                         </Badge>
                       </td>
                       <td className={tableCell}>

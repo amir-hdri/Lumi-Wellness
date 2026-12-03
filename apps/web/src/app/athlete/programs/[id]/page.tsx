@@ -99,7 +99,7 @@ export default function ProgramDetailPage() {
             <div>
               <SectionTitle>تمرینات {activeDayData.day}</SectionTitle>
               <span className="text-xs text-muted-foreground">
-                {formatPersianNumber(activeDayCompleted)}/{formatPersianNumber(activeDayData.exercises.length)} حرکت تکمیل شده
+                {formatPersianNumber(activeDayCompleted)} از {formatPersianNumber(activeDayData.exercises.length)} حرکت تکمیل شده
               </span>
             </div>
             {activeDayData.exercises.length > 0 && (

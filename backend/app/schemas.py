@@ -783,6 +783,10 @@ class NotificationBroadcast(BaseSchema):
     type: str = "info"
     role: Optional[str] = None
     branch_id: Optional[str] = None
+    # Narrows the audience to members whose active term ends within this many
+    # days. The admin UI offers an «اشتراک‌های در حال انقضا» audience; without
+    # this filter that choice quietly fanned out to every athlete.
+    expiring_days: Optional[int] = Field(default=None, ge=1, le=365)
     action_url: Optional[str] = None
 
 

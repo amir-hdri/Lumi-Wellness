@@ -14,6 +14,7 @@ import { cn, parseApiDate, formatPersianNumber } from "@/lib/utils";
 import { Bell, Calendar, MessageSquare, CreditCard, Dumbbell, CheckCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { apiErrorMessage } from "@/components/auth/auth-helpers";
 import { useNotifications, useMarkNotificationRead, useMarkAllNotificationsRead, useDeleteNotification } from "@/hooks/use-api";
 import { Loading, ErrorDisplay } from "@/components/ui/DataState";
 import { PageShell, PageHeader } from "@/components/twilight/Page";
@@ -60,7 +61,7 @@ export default function NotificationsPage() {
         toast.success("اعلان حذف شد");
         setPendingDelete(null);
       },
-      onError: (e) => toast.error((e as Error)?.message || "حذف اعلان ناموفق بود"),
+      onError: (e) => toast.error(apiErrorMessage(e, "حذف اعلان ناموفق بود")),
     });
   };
 

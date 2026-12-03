@@ -1,9 +1,11 @@
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_roles
 from app.database import get_db
-from app.models import Notification, User
+from app.models import Membership, Notification, User
 from app.responses import error_response, paginated_response, success_response
 from app.schemas import NotificationBroadcast, NotificationCreate, NotificationResponse
 
@@ -67,6 +69,17 @@ def broadcast_notification(
         query = query.filter(User.role == req.role)
     if req.branch_id:
         query = query.filter(User.branch_id == req.branch_id)
+    if req.expiring_days:
+        # "اشتراک‌های در حال انقضا" used to be a client-side label with no
+        # server filter behind it, so the whole roster received the notice.
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        horizon = now + timedelta(days=req.expiring_days)
+        expiring_members = db.query(Membership.user_id).filter(
+            Membership.status == "active",
+            Membership.end_date >= now,
+            Membership.end_date <= horizon,
+        )
+        query = query.filter(User.id.in_(expiring_members))
 
     recipients = query.all()
     for recipient in recipients:

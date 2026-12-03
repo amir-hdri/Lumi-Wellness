@@ -25,7 +25,8 @@ import type { Payment } from "@/lib/types";
 import { Loading, ErrorDisplay } from "@/components/ui/DataState";
 import { PageShell, PageHeader, SectionTitle, MicroLabelFa } from "@/components/twilight/Page";
 import { TwilightCard, CtaButton, EmptyState } from "@/components/twilight/controls";
-import { paymentMethodLabels, paymentStatusConfig } from "../payment-meta";
+import { membershipStatusConfig, paymentMethodLabels, paymentStatusConfig } from "../payment-meta";
+import { apiErrorMessage } from "@/components/auth/auth-helpers";
 
 const PAYMENT_METHODS: Payment["method"][] = ["card", "cash", "wallet", "bank_transfer"];
 
@@ -69,7 +70,7 @@ export default function MembershipPage() {
           toast.success("درخواست تمدید برای مدیریت ثبت شد");
           setRenewOpen(false);
         },
-        onError: (e) => toast.error((e as Error)?.message || "تمدید اشتراک ناموفق بود"),
+        onError: (e) => toast.error(apiErrorMessage(e, "تمدید اشتراک ناموفق بود")),
       }
     );
   };
@@ -93,8 +94,12 @@ export default function MembershipPage() {
         onSuccess: (res) => {
           toast.success("درخواست پرداخت ثبت شد و در انتظار تأیید است");
           setCreatedPaymentId(res.data?.id ?? null);
+          // Back to the membership's own amount: the paid receipt is already
+          // registered, and a second tap must not file the same payment again.
+          setPayAmount("");
+          setAmountTouched(false);
         },
-        onError: (e) => toast.error((e as Error)?.message || "ثبت پرداخت ناموفق بود"),
+        onError: (e) => toast.error(apiErrorMessage(e, "ثبت پرداخت ناموفق بود")),
       }
     );
   };
@@ -123,6 +128,9 @@ export default function MembershipPage() {
   // "۰ از ۰ جلسه" reads like an exhausted quota, which is the opposite of the
   // truth, so those plans get an explanatory line instead of counters.
   const hasSessionQuota = membership.sessionsTotal > 0;
+  // Statuses are English enums on the wire; every other screen renders the
+  // Persian label from the shared map, so this one must too.
+  const statusLabel = membershipStatusConfig[membership.status]?.label ?? membership.status;
 
   const selectedPlan =
     plans.find((p) => p.id === selectedPlanId) ||
@@ -146,7 +154,7 @@ export default function MembershipPage() {
             variant={isActive ? "success" : "secondary"}
             className={isActive ? "border-transparent bg-blush-solid text-blush-foreground" : undefined}
           >
-            {isActive ? "فعال" : membership.status}
+            {statusLabel}
           </Badge>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
@@ -213,7 +221,7 @@ export default function MembershipPage() {
             <CheckCircle className="h-4 w-4 text-primary" strokeWidth={1.75} />
           </div>
           <p className="mt-3 font-sans text-2xl font-normal text-primary">
-            {isActive ? "فعال" : membership.status}
+            {statusLabel}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">تا {formatDate(membership.endDate)}</p>
         </div>
@@ -380,8 +388,8 @@ export default function MembershipPage() {
           <span>{createPaymentMutation.isPending ? "در حال ثبت…" : "ثبت پرداخت"}</span>
         </CtaButton>
         <div role="status" aria-live="polite" className="text-center text-xs text-muted-foreground">
-          {createPaymentMutation.isError
-            ? (createPaymentMutation.error as Error)?.message || "ثبت پرداخت ناموفق بود"
+                    {createPaymentMutation.isError
+            ? apiErrorMessage(createPaymentMutation.error, "ثبت پرداخت ناموفق بود")
             : createdPaymentId
               ? (
                 <span>

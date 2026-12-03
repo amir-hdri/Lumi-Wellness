@@ -100,6 +100,16 @@ describe("formatRelativeTime", () => {
     vi.setSystemTime(now);
     expect(formatRelativeTime("2026-10-02T11:00:00Z")).toBe("۱ ساعت پیش");
   });
+
+  it("reads an offset-less API timestamp as UTC, not local wall time", () => {
+    // The backend stores naive UTC. Parsed as local time, every message and
+    // check-in would be reported hours off in any timezone east of UTC.
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    expect(formatRelativeTime("2026-10-02T11:00:00")).toBe(
+      formatRelativeTime("2026-10-02T11:00:00Z")
+    );
+  });
 });
 
 describe("getInitials", () => {

@@ -329,7 +329,7 @@ export default function AthleteDetailPage() {
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{goal.title}</span>
                   <span className="flex shrink-0 items-center gap-2">
                     <span className="text-xs tabular-nums text-muted-foreground">
-                      {formatPersianNumber(goal.currentValue)} / {formatPersianNumber(goal.targetValue)} {goal.unit}
+                      {formatPersianNumber(goal.currentValue)} از {formatPersianNumber(goal.targetValue)} {goal.unit}
                     </span>
                     {canManageGoal(goal) && <>
                     <button type="button" onClick={() => setGoalToEdit(goal)} aria-label={`ویرایش هدف ${goal.title}`}

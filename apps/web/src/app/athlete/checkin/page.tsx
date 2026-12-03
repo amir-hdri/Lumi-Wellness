@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo } from "react";
 import { LogIn, LogOut, Timer } from "lucide-react";
 import { formatDate, formatElapsedClock, formatPersianNumber, formatWorkoutMinutes, parseApiDate } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { apiErrorMessage } from "@/components/auth/auth-helpers";
 import { useCheckIns, useCheckIn, useCheckOut, useCheckOutAt, useBranches } from "@/hooks/use-api";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/Input";
@@ -95,7 +96,7 @@ export default function CheckinPage() {
         { userId: athleteId, branchId: effectiveBranchId },
         {
           onSuccess: () => toast.success("ورود شما با موفقیت ثبت شد"),
-          onError: (e) => toast.error((e as Error)?.message || "ثبت ورود ناموفق بود"),
+          onError: (e) => toast.error(apiErrorMessage(e, "ثبت ورود ناموفق بود")),
         }
       );
     } else {
@@ -108,7 +109,7 @@ export default function CheckinPage() {
           setCorrectionTime("");
           setCorrectionError(null);
         },
-        onError: (e) => toast.error((e as Error)?.message || "ثبت خروج ناموفق بود"),
+        onError: (e) => toast.error(apiErrorMessage(e, "ثبت خروج ناموفق بود")),
       });
     }
   };
@@ -141,7 +142,7 @@ export default function CheckinPage() {
           toast.success("ساعت پایان جلسه اصلاح شد");
           setCorrectionTime("");
         },
-        onError: (e) => toast.error((e as Error)?.message || "اصلاح ساعت پایان ناموفق بود"),
+        onError: (e) => toast.error(apiErrorMessage(e, "اصلاح ساعت پایان ناموفق بود")),
       }
     );
   };
