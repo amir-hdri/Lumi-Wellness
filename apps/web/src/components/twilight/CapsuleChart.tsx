@@ -90,8 +90,14 @@ export function WeeklyCapsuleChart({ checkIns }: { checkIns: CapsuleCheckIn[] })
         </div>
       </motion.div>
 
-      {/* Capsule tracks */}
-      <div className="flex items-end justify-start gap-1.5 sm:gap-2">
+      {/*
+       * Capsule tracks. The row is centred inside a capped measure and the
+       * capsules share it evenly: with only two or three session days the
+       * older justify-start row clung to one edge of a wide card and the rest
+       * read as an empty, broken chart. Centring turns that space into
+       * deliberate whitespace on both sides.
+       */}
+      <div className="mx-auto flex w-full max-w-md items-end justify-between gap-2 sm:gap-3">
         {days.map((day, index) => {
           const isSelected = active.key === day.key;
           const percent = capsulePercent(day.minutes, maxMinutes);
@@ -105,11 +111,11 @@ export function WeeklyCapsuleChart({ checkIns }: { checkIns: CapsuleCheckIn[] })
               {...pressable}
               aria-pressed={isSelected}
               aria-label={`${day.isToday ? "امروز، " : ""}${day.weekday} ${day.dateLabel}: ${formatPersianNumber(day.minutes)} دقیقه در ${formatPersianNumber(day.sessions)} جلسه`}
-              className="ring-focus group relative flex max-w-16 flex-1 flex-col items-center gap-1.5 rounded-xl focus-visible:outline-none"
+              className="ring-focus group relative flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-xl focus-visible:outline-none"
             >
               <span
                 aria-hidden
-                className="pointer-events-none absolute -top-1 z-10 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                className="pointer-events-none absolute -top-1 z-10 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
               >
                 {formatPersianNumber(day.minutes)}
               </span>
@@ -195,7 +201,7 @@ export function WeeklyCapsuleChart({ checkIns }: { checkIns: CapsuleCheckIn[] })
 
               <span
                 className={cn(
-                  "text-[10px] font-medium transition-colors",
+                  "text-[11px] font-medium transition-colors",
                   isSelected ? "font-bold text-blush" : "text-muted-foreground"
                 )}
               >
@@ -203,8 +209,8 @@ export function WeeklyCapsuleChart({ checkIns }: { checkIns: CapsuleCheckIn[] })
               </span>
               <span
                 className={cn(
-                  "text-[10px] tabular-nums",
-                  isSelected ? "text-blush" : "text-muted-foreground/70"
+                  "text-[11px] tabular-nums",
+                  isSelected ? "text-blush" : "text-muted-foreground"
                 )}
               >
                 {day.dayOfMonth}
@@ -214,12 +220,14 @@ export function WeeklyCapsuleChart({ checkIns }: { checkIns: CapsuleCheckIn[] })
         })}
       </div>
 
-      {/* Window summary */}
-      <div className="flex items-center justify-between border-t border-border pt-3 text-[11px] text-muted-foreground">
-        <span>
+      {/* Window summary — chips so the two facts stay scannable on a phone. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-[11px] text-secondary-foreground">
           مجموع: {formatPersianNumber(totalSessions)} جلسه · {formatPersianNumber(totalMinutes)} دقیقه
         </span>
-        <span>بیشترین: {formatPersianNumber(maxMinutes)} دقیقه</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] text-muted-foreground">
+          بیشترین: {formatPersianNumber(maxMinutes)} دقیقه
+        </span>
       </div>
     </div>
   );

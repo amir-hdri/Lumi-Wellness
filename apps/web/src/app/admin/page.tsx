@@ -70,11 +70,11 @@ export default function AdminDashboard() {
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <th scope="col" className="px-4 py-3 text-right text-[10px] font-semibold text-muted-foreground">کاربر</th>
-                  <th scope="col" className="px-4 py-3 text-right text-[10px] font-semibold text-muted-foreground">مبلغ</th>
-                  <th scope="col" className="px-4 py-3 text-right text-[10px] font-semibold text-muted-foreground">روش پرداخت</th>
-                  <th scope="col" className="px-4 py-3 text-right text-[10px] font-semibold text-muted-foreground">وضعیت</th>
-                  <th scope="col" className="px-4 py-3 text-right text-[10px] font-semibold text-muted-foreground">تاریخ</th>
+                  <th scope="col" className="px-4 py-3 text-right text-[11px] font-semibold text-muted-foreground">کاربر</th>
+                  <th scope="col" className="px-4 py-3 text-right text-[11px] font-semibold text-muted-foreground">مبلغ</th>
+                  <th scope="col" className="px-4 py-3 text-right text-[11px] font-semibold text-muted-foreground">روش پرداخت</th>
+                  <th scope="col" className="px-4 py-3 text-right text-[11px] font-semibold text-muted-foreground">وضعیت</th>
+                  <th scope="col" className="px-4 py-3 text-right text-[11px] font-semibold text-muted-foreground">تاریخ</th>
                 </tr>
               </thead>
               <tbody>

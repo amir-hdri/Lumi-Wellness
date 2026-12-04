@@ -52,7 +52,7 @@ function InfoRow({ icon, label, value, ltr }: { icon: ReactNode; label: string; 
   );
 }
 
-const thClass = "px-4 py-3 text-right text-[10px] font-semibold text-muted-foreground";
+const thClass = "px-4 py-3 text-right text-[11px] font-semibold text-muted-foreground";
 const tdClass = "px-4 py-3 text-muted-foreground";
 
 const programStatusConfig: Record<TrainingProgram["status"], { label: string; variant: "success" | "secondary" | "info" | "outline" }> = {

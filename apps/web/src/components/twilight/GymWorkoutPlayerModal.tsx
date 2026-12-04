@@ -206,7 +206,7 @@ export function GymWorkoutPlayerModal({ isOpen, routine, onClose, onFinishWorkou
               {/* Set & Reps Tracker Box */}
               <div className="p-4 rounded-2xl bg-card border border-border flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                  <span className="text-[11px] text-muted-foreground font-semibold">
                     ست جاری
                   </span>
                   <div className="text-xl font-medium text-foreground font-sans mt-0.5">
@@ -215,7 +215,7 @@ export function GymWorkoutPlayerModal({ isOpen, routine, onClose, onFinishWorkou
                 </div>
 
                 <div className="text-left font-sans">
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                  <span className="text-[11px] text-muted-foreground font-semibold">
                     تکرار هدف
                   </span>
                   <div className="text-xl font-medium text-primary font-sans mt-0.5 tabular-nums">
@@ -234,7 +234,7 @@ export function GymWorkoutPlayerModal({ isOpen, routine, onClose, onFinishWorkou
                     exit={{ opacity: 0, y: -8 }}
                     className="p-4 rounded-2xl bg-secondary border border-primary/30 flex flex-col items-center justify-center gap-2 text-center"
                   >
-                    <span className="text-[10px] uppercase tracking-widest text-primary font-semibold">
+                    <span className="text-[11px] text-primary font-semibold">
                       زمان استراحت بین ست‌ها
                     </span>
                     <div className="text-3xl font-serif text-foreground font-normal tabular-nums my-1">

@@ -30,7 +30,7 @@ const statusFilterLabels: Record<StatusFilter, string> = {
   suspended: "تعلیق شده",
 };
 
-const thClass = "px-4 py-3 text-right text-[10px] font-semibold text-muted-foreground";
+const thClass = "px-4 py-3 text-right text-[11px] font-semibold text-muted-foreground";
 const tdClass = "px-4 py-3 text-muted-foreground";
 
 export default function MembersPage() {

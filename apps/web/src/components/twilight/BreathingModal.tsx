@@ -228,7 +228,7 @@ export function BreathingModal({ isOpen, onClose }: Props) {
             <span className="text-3xl font-serif font-normal text-foreground tabular-nums">
               {formatPersianNumber(secondsInPhase)}
             </span>
-            <span className="text-[10px] uppercase tracking-widest text-primary mt-1 font-semibold">
+            <span className="text-[11px] text-primary mt-1 font-semibold">
               {phase}
             </span>
           </motion.div>

@@ -1,6 +1,6 @@
 <!--schema:2.0.0-->
 <!--agent:buffy-->
-<!--timestamp:2026-12-04T14:35:00+03:30-->
+<!--timestamp:2026-12-04T15:05:00+03:30-->
 
 # 🎯 هدف جاری
 بازبینی کاملِ فول‌استک (همهٔ کامپوننت‌ها و قابلیت‌ها) برای یافتن شکاف و باگ، و سپس پالایش نهایی و دیباگ — با حفظ تصمیمات قبلی (Preserve & Justify) و بدون تغییر مدل داده یا دیتابیس واقعی.
@@ -30,6 +30,8 @@
 - **پاک‌سازی درخت کاری:** `.serena/*` (حذف‌شده‌های بی‌کامیت) برگردانده شد، `.context/*.png` به `.gitignore` رفت (اسکرین‌شات‌های محلی)، و خروجی تولیدشدهٔ `graphify-out/*` کامیت شد.
 - **راستی‌آزمایی پایانی این نشست:** `npm audit`=۰؛ `tsc --noEmit`=۰، `eslint . --max-warnings=0`=۰، `vitest`=**۳۵ فایل / ۲۹۰ تست**، `next build`=۰.
 - **پوش سه کامیت + بازبینی `overrides`:** هر چهار دروازه روی درختِ پوش‌شده دوباره سبز شد و `main` پوش شد. بازبینی با نگاه تازه نشان داد `overrides` امروز **بارِ اصلی را حمل نمی‌کند**: `eslint-config-next@16.3.8` خودش `typescript-eslint: ^8.46.0` می‌خواهد و قفل هم روی ۸.۷۴.۰ نشسته، پس نقش واقعی آن فقط «کف نسخه» است؛ هزینه‌اش این است که در اولین major بعدی (۹) باید حذف شود وگرنه درخت invalid می‌شود، نه اینکه بی‌ضرر بماند. اعلام `@typescript-eslint/parser`/`eslint-plugin` هم مستقل از آن لازم است (import مستقیم در flat config).
+- **باگ چیدمان نمودار کپسولی (ارتقای UI):** ردیف کپسول‌ها با `justify-start` + `max-w-16` روی کارت عریض به یک لبه می‌چسبید و نیمهٔ کارت خالی و «نیمه‌کاره» دیده می‌شد (در اسکرین‌شات‌های `.context/capsule-*.png`). حالا ردیف داخل `max-w-md` وسط‌چین است و کپسول‌ها به‌طور مساوی تقسیم می‌شوند؛ نوار خلاصه هم چیپ شد و روی موبایل wrap می‌کند.
+- **حذف `uppercase tracking-wider` از متن فارسی:** letter-spacing اتصال حروف فارسی را می‌شکند و uppercase برای این خط بی‌معناست؛ در سرستون‌های جدول تاریخچه/چک‌این، مودال تمرین، مودال تنفس و کارت جلسات برداشته شد و همان برچسب‌ها از ۱۰px به ۱۱px رسیدند.
 
 ## 📁 فایل‌های تغییریافته
 - `backend/app/schemas.py`، `backend/app/routers/notifications.py`، `backend/tests/test_contract_v2.py`
@@ -38,10 +40,11 @@
 - `apps/web/src/app/admin/{checkins/page.tsx,desk/page.tsx,members/[id]/page.tsx,notifications/page.tsx,payments/page.tsx}`
 - `apps/web/src/components/auth/auth-helpers.ts`، `apps/web/src/app/{auth/register/page.tsx,coach/athletes/new/page.tsx,admin/_components/user-admin.ts,creation-flows.test.tsx}`
 - `.gitignore`، `graphify-out/*` (خروجی تولیدشده)
+- `apps/web/src/components/twilight/{CapsuleChart.tsx,GymWorkoutPlayerModal.tsx,BreathingModal.tsx}`، `apps/web/src/app/athlete/{history/page.tsx,checkin/page.tsx}`، `apps/web/src/app/admin/{page.tsx,members/page.tsx,members/[id]/page.tsx,coaches/page.tsx,coaches/[id]/page.tsx,payments/page.tsx}`
 - `.context/STATE.md`، `.context/SESSION_LOG.md`
 
 ## 🎯 تسک دقیق بعدی
-۱) توکن‌ها در localStorage → httpOnly cookie با CSRF (XSS/CSP) — هنوز باز است: `TOKENS_KEY = "auth_tokens"` در `AuthProvider.tsx` و خواندنش در `api-client.ts` روی `localStorage`/`sessionStorage`. ۲) CSP با nonce (نیازمند داینامیک‌کردن صفحات استاتیک + اسکریپت inline next-themes). ۳) کنترل تاریخ جلالی به‌جای input بومی میلادی. ۴) bidi «شعبه: Lumi Wellness» در فرم ثبت شاگرد. ۵) دو کپی دستیِ باقی‌مانده از سیاست رمز که آگاهانه دست نخوردند: `auth/reset-password/page.tsx` (فقط `min(8)`، بدون الگوی حرف+رقم) و `twilight/PortalProfile.tsx` (min + regex + hint محلی با متن کمی متفاوت) — `passwordField` آماده است، ولی یکی‌کردنشان پیام دیده‌شده را عوض می‌کند (یکی الگو را ندارد، دیگری نقطهٔ آخر جمله دارد)، پس تصمیمش با محصول است. ۶) بازسازی `graphify-out` با skill گراف (CLI فقط query/explain دارد، زیرفرمان build ندارد). ۷) حذف `overrides` مربوط به `typescript-eslint` هنگام ارتقا به major ۹ (یا جایگزینی‌اش با گیت `npm audit --audit-level=moderate` در CI)؛ امروز کفِ نسخه را نگه می‌دارد ولی تاریخ انقضا دارد.
+۱) توکن‌ها در localStorage → httpOnly cookie با CSRF (XSS/CSP) — هنوز باز است: `TOKENS_KEY = "auth_tokens"` در `AuthProvider.tsx` و خواندنش در `api-client.ts` روی `localStorage`/`sessionStorage`. ۲) CSP با nonce (نیازمند داینامیک‌کردن صفحات استاتیک + اسکریپت inline next-themes). ۳) کنترل تاریخ جلالی به‌جای input بومی میلادی. ۴) bidi «شعبه: Lumi Wellness» در فرم ثبت شاگرد. ۵) دو کپی دستیِ باقی‌مانده از سیاست رمز که آگاهانه دست نخوردند: `auth/reset-password/page.tsx` (فقط `min(8)`، بدون الگوی حرف+رقم) و `twilight/PortalProfile.tsx` (min + regex + hint محلی با متن کمی متفاوت) — `passwordField` آماده است، ولی یکی‌کردنشان پیام دیده‌شده را عوض می‌کند (یکی الگو را ندارد، دیگری نقطهٔ آخر جمله دارد)، پس تصمیمش با محصول است. ۶) بازسازی `graphify-out` با skill گراف (CLI فقط query/explain دارد، زیرفرمان build ندارد). ۷) حذف `overrides` مربوط به `typescript-eslint` هنگام ارتقا به major ۹ (یا جایگزینی‌اش با گیت `npm audit --audit-level=moderate` در CI)؛ امروز کفِ نسخه را نگه می‌دارد ولی تاریخ انقضا دارد. ۸) ادامهٔ پاس UI: یکدست‌سازی `text-[10px]`های پراکنده در یک کلاس مشترک، بررسی `uppercase` باقی‌مانده در `twilight/controls.tsx` (برچسب عمومی)، و افزودن خط مرجع «بیشترین» به نمودار کپسولی.
 
 ## 🧠 تصمیمات فنی و چرایی
 - **`parseApiDate` به‌جای `new Date` در همهٔ ورودی‌های API:** بک‌اند naive UTC ذخیره می‌کند؛ هر خوانش مستقیم، شیفت منطقهٔ زمانی می‌دهد. `formatRelativeTime` تنها بازمانده بود.
@@ -54,6 +57,8 @@
 - **یک فیلد zod مشترک به‌جای ثابت‌های جدا:** بازبینی `6025bc5` نشان داد «اشتراک ثابت‌ها» فقط پیام‌ها را یکی کرده بود و قاعده در سه اسکیما تکرار می‌شد؛ `passwordField` همان الگوی `membershipDraftShape` است. طول در `.min()` ماند و در regex نرفت تا دو خطا پیام جدا داشته باشند.
 - **کفِ `overrides` عمداً `^8.74.0` است، نه صرفاً «چیزی که آسیب‌پذیر نیست»:** کفِ امن دقیق همین نیست: بازهٔ آسیب‌پذیر تا ۸.۷۲.۲ بود و ۸.۷۲.۳ منتشر نشده، پس ۸.۷۴.۰ مطمئناً پچ‌شده و نسخهٔ تست‌شده است؛ همان چیزی که npm واقعاً resolve کرد. این بند یک تاریخ انقضا دارد: با اولین `typescript-eslint@9` باید حذف شود، چون override قدیمی درخت را invalid می‌کند. جانشین اگر روزی کف نخواستیم: گیت `npm audit --audit-level=moderate` در CI به‌جای پین‌کردن ابزار.
 - **`overrides` ریشه‌ای برای typescript-eslint:** `npm audit fix` نسخهٔ ترنزیتیو قفل‌شده را جابه‌جا نمی‌کند و ارتقای `eslint-config-next` هم آن را بالا نمی‌آورد؛ اعلام `@typescript-eslint/parser`/`eslint-plugin` هم اجباری شد چون ESLint flat config آن‌ها را import می‌کند و hoist اتفاقی شکننده بود (در همین نشست یک بار با `ERR_MODULE_NOT_FOUND` شکست).
+- **فاصلهٔ خالی به‌جای چسبیدن به لبه:** در نمودار کپسولی، «فضای خالی یک‌طرفه» به‌عنوان خرابی خوانده می‌شود ولی همان فضا وقتی متقارن باشد Whitespace عمدی است. راه‌حل بدون تغییر مقیاس داده: محدودکردن عرض گروه + وسط‌چین‌کردن، نه کشیدن کپسول‌ها تا لبهٔ کارت (که در ۲ روز داده، دو ستون پهن و بی‌معنا می‌ساخت).
+- **letter-spacing فقط برای لاتین:** `tracking-*` روی فارسی ممنوع؛ برای ریز-برچسب‌های فارسی اندازه (۱۱px) به‌جای فاصلهٔ حروف استفاده شد تا خوانایی بیاید و شکل حروف نشکند.
 
 ## ⚠️ نکات حساس و موانع
 - راستی‌آزمایی مرورگری انجام شد (جزئیات در بخش کارهای انجام‌شده). سروهای محلی آزمایش (۸۰۰۰/۳۰۰۰) بعد از آزمون بسته شدند.

@@ -27,7 +27,7 @@ const methodVariants: Record<string, "default" | "secondary" | "outline" | "info
   online: "info",
 };
 
-const tableHeadCell = "whitespace-nowrap px-4 py-3 text-right align-middle text-[10px] font-semibold text-muted-foreground";
+const tableHeadCell = "whitespace-nowrap px-4 py-3 text-right align-middle text-[11px] font-semibold text-muted-foreground";
 const tableCell = "px-4 py-3 align-middle";
 
 export default function PaymentsPage() {

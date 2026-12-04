@@ -18,7 +18,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 
 const statusMap = USER_STATUS;
 
-const thClass = "px-4 py-3 text-right text-[10px] font-semibold text-muted-foreground";
+const thClass = "px-4 py-3 text-right text-[11px] font-semibold text-muted-foreground";
 const tdClass = "px-4 py-3 text-muted-foreground";
 
 export default function CoachesPage() {

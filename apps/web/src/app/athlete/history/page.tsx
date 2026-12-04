@@ -265,7 +265,7 @@ export default function HistoryPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <tr className="text-[11px] text-muted-foreground">
                           <th scope="col" className="whitespace-nowrap py-3 pr-4 text-right font-medium">تاریخ</th>
                           <th scope="col" className="whitespace-nowrap py-3 text-right font-medium">ورود</th>
                           <th scope="col" className="whitespace-nowrap py-3 text-right font-medium">خروج</th>

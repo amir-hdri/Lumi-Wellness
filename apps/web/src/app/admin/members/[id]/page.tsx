@@ -35,7 +35,7 @@ function InfoRow({ icon, label, value, ltr }: { icon: ReactNode; label: string; 
   );
 }
 
-const thClass = "px-4 py-3 text-right text-[10px] font-semibold text-muted-foreground";
+const thClass = "px-4 py-3 text-right text-[11px] font-semibold text-muted-foreground";
 const tdClass = "px-4 py-3 text-muted-foreground";
 
 export default function MemberProfilePage() {
@@ -127,7 +127,7 @@ export default function MemberProfilePage() {
         <StatCard tone="blush" label="اشتراک" value={planName ?? "—"} suffix={membershipStart} />
         <StatCard tone="blush" label="مربی" value={coachName ?? "—"} />
         <TwilightCard className="col-span-2 border-blush-solid/30 bg-blush/10">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">جلسات</span>
+          <span className="text-[11px] font-semibold text-muted-foreground">جلسات</span>
           <div className="mt-3">
             <span className="font-sans text-2xl font-normal tabular-nums tracking-tight text-foreground">
               {/* "از" rather than a slash: bidi renders "۰ / ۲۰" as "۲۰ / ۰". */}
