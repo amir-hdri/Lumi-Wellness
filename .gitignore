@@ -60,3 +60,6 @@ dist/
 apps/web/test-results/
 apps/web/playwright-report/
 .design-review/
+
+# Local verification screenshots (regenerated per session, never committed)
+.context/*.png

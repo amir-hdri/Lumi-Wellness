@@ -27,6 +27,8 @@
 - **فیلد رمز فرم مربی hint گرفت:** سیاست جدید بدون راهنما فقط موقع خطا دیده می‌شد؛ `hint={PASSWORD_HINT}` همان چیزی است که فرم‌های مدیر نشان می‌دهند (و `Input` آن را با `aria-describedby` وصل می‌کند).
 - **تست دو نیمهٔ سیاست:** تست فرم مربی به `it.each([['secret1', پیام طول], ['onlyletters', پیام الگو]])` تبدیل شد. نسخهٔ قبلی فقط طول را قفل می‌کرد، چون `secret1` الگوی حرف+رقم را رد می‌کند و حذف `.refine` را نمی‌گرفت.
 - **بستن ۷ moderate (Dependabot):** ریشه `@typescript-eslint/typescript-estree@8.65.0 → minimatch@10.2.6` بود (GHSA-g3hv-75wg-m249 و GHSA-c859-jr93-m5j4، بازهٔ `>=7.0.0 <11.0.1`). نه `npm audit fix` و نه ارتقای `eslint-config-next` به ۱۶.۵ زنجیرهٔ قفل‌شده را جابه‌جا نکردند؛ راه‌حل `overrides` ریشه‌ای `typescript-eslint@^8.74.0` بود که `minimatch@^11` می‌خواهد. `@typescript-eslint/parser` و `eslint-plugin` هم در devDeps وب اعلام شدند چون `eslint.config.js` مستقیم importشان می‌کند. `npm audit` → **۰ آسیب‌پذیری**.
+- **پاک‌سازی درخت کاری:** `.serena/*` (حذف‌شده‌های بی‌کامیت) برگردانده شد، `.context/*.png` به `.gitignore` رفت (اسکرین‌شات‌های محلی)، و خروجی تولیدشدهٔ `graphify-out/*` کامیت شد.
+- **راستی‌آزمایی پایانی این نشست:** `npm audit`=۰؛ `tsc --noEmit`=۰، `eslint . --max-warnings=0`=۰، `vitest`=**۳۵ فایل / ۲۹۰ تست**، `next build`=۰.
 
 ## 📁 فایل‌های تغییریافته
 - `backend/app/schemas.py`، `backend/app/routers/notifications.py`، `backend/tests/test_contract_v2.py`
@@ -34,6 +36,7 @@
 - `apps/web/src/app/athlete/{page.tsx,membership/page.tsx,membership/payments/[id]/page.tsx,checkin/page.tsx,notifications/page.tsx,programs/[id]/page.tsx}`، `apps/web/src/app/athlete/_components/ReadinessWidget.tsx`، `apps/web/src/app/coach/athletes/[id]/page.tsx`
 - `apps/web/src/app/admin/{checkins/page.tsx,desk/page.tsx,members/[id]/page.tsx,notifications/page.tsx,payments/page.tsx}`
 - `apps/web/src/components/auth/auth-helpers.ts`، `apps/web/src/app/{auth/register/page.tsx,coach/athletes/new/page.tsx,admin/_components/user-admin.ts,creation-flows.test.tsx}`
+- `.gitignore`، `graphify-out/*` (خروجی تولیدشده)
 - `.context/STATE.md`، `.context/SESSION_LOG.md`
 
 ## 🎯 تسک دقیق بعدی
@@ -54,5 +57,6 @@
 - راستی‌آزمایی مرورگری انجام شد (جزئیات در بخش کارهای انجام‌شده). سروهای محلی آزمایش (۸۰۰۰/۳۰۰۰) بعد از آزمون بسته شدند.
 - ارسال آزمایشی «آزمون مخاطب انقضا» فقط در دیتابیس آزمون `/tmp/lumi_e2e/app.db` ثبت شد؛ دیتابیس واقعی دست‌نخورده است.
 - `next dev` در این محیط با Turbopack خطای FSEvent می‌دهد؛ فقط `next build` استفاده شد.
-- `graphify-out/*`، `.serena/*` و `.context/*.png` عمداً در کامیت این نشست نیامدند (تولیدشده/خارج از محدوده).
+- `.context/*.png` (اسکرین‌شات‌های محلی) اکنون در `.gitignore` است و `.serena/*` برگردانده شد. `graphify-out/*` کامیت شد ولی نسبت به کامیت‌های امروز stale است؛ بازسازی نیاز به skill گراف دارد.
+- `.serena/*`، `graphify-out/*` و `.context/*.png` تا پیش از این نشست عمداً کامیت نمی‌شدند (تولیدشده/خارج از محدوده).
 - مبلغ‌ها هنوز در چند فرم به‌صورت رشتهٔ خام با `Number()` خوانده می‌شوند؛ ورودی با ارقام فارسی در فرم پرداخت ورزشکار پذیرفته نمی‌شود (پیشنهاد: نرمال‌سازی ارقام).

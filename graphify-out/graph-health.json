@@ -1,17 +1,17 @@
 {
-  "node_count": 3362,
+  "node_count": 3318,
   "unverified_node_count": 0,
-  "raw_edge_count": 9839,
+  "raw_edge_count": 9726,
   "non_object_edges": 0,
   "missing_endpoint_edges": 0,
   "dangling_endpoint_edges": 0,
   "external_reference_edges": 0,
   "self_loop_edges": 1,
-  "valid_candidate_edges": 9839,
+  "valid_candidate_edges": 9726,
   "exact_duplicate_edges": 0,
-  "directed_unique_endpoint_pairs": 9839,
+  "directed_unique_endpoint_pairs": 9726,
   "directed_same_endpoint_collapsed_edges": 0,
-  "undirected_unique_endpoint_pairs": 9839,
+  "undirected_unique_endpoint_pairs": 9726,
   "undirected_same_endpoint_collapsed_edges": 0,
   "same_endpoint_group_count": 0,
   "relation_variant_groups": 0,
@@ -19,81 +19,81 @@
   "source_location_variant_groups": 0,
   "context_variant_groups": 0,
   "post_build_graph_type": "Graph",
-  "post_build_node_count": 3362,
-  "post_build_edge_count": 9839,
+  "post_build_node_count": 3318,
+  "post_build_edge_count": 9726,
   "post_build_error": "",
   "producer_suppression": {
     "path": "/Users/amirheidari/.local/share/uv/tools/graphifyy/lib/python3.14/site-packages/graphify/extract.py",
     "total_sites": 12,
     "sites": [
       {
-        "line": 1856,
+        "line": 2059,
         "name": "seen_ids",
         "tuple_arity": 0,
         "sample": "seen_ids = {n[\"id\"] for n in nodes}"
       },
       {
-        "line": 2419,
+        "line": 2754,
         "name": "seen_ids",
         "tuple_arity": 0,
         "sample": "seen_ids = {n[\"id\"] for n in nodes}"
       },
       {
-        "line": 2421,
+        "line": 2756,
         "name": "seen_doc_refs",
         "tuple_arity": 0,
         "sample": "seen_doc_refs: set[str] = set()"
       },
       {
-        "line": 3088,
+        "line": 3382,
         "name": "seen_ids",
         "tuple_arity": 0,
         "sample": "seen_ids: set[str] = {n[\"id\"] for n in nodes}"
       },
       {
-        "line": 3235,
+        "line": 3529,
         "name": "seen_ids",
         "tuple_arity": 0,
         "sample": "seen_ids = {n.get(\"id\") for n in nodes}"
       },
       {
-        "line": 4376,
+        "line": 5654,
         "name": "seen_keys",
         "tuple_arity": 0,
         "sample": "seen_keys: set[tuple] = set()"
       },
       {
-        "line": 4562,
+        "line": 5840,
         "name": "seen_keys",
         "tuple_arity": 0,
         "sample": "seen_keys: set[tuple] = set()"
       },
       {
-        "line": 8269,
+        "line": 10800,
         "name": "seen_ids",
         "tuple_arity": 0,
         "sample": "seen_ids: set[str] = set()"
       },
       {
-        "line": 8377,
+        "line": 10908,
         "name": "seen_ids",
         "tuple_arity": 0,
         "sample": "seen_ids: set[str] = set()"
       },
       {
-        "line": 8456,
+        "line": 10987,
         "name": "seen_ids",
         "tuple_arity": 0,
         "sample": "seen_ids: set[str] = set()"
       },
       {
-        "line": 8981,
+        "line": 11512,
         "name": "seen_ids",
         "tuple_arity": 0,
         "sample": "seen_ids: set[str] = set()"
       },
       {
-        "line": 8982,
+        "line": 11513,
         "name": "seen_edges",
         "tuple_arity": 4,
         "sample": "seen_edges: set[tuple[str, str, str, str | None]] = set()"
@@ -102,6 +102,5 @@
     "error": ""
   },
   "examples": [],
-  "input_path": "graphify-out/graph.json",
-  "effective_directed": false
+  "input_path": "graphify-out/graph.json"
 }

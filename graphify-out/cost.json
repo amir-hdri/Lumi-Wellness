@@ -27,6 +27,17 @@
       "output_tokens": null,
       "token_usage_available": false,
       "note": "CI follow-up; agent token usage unavailable."
+    },
+    {
+      "date": "2026-11-28T00:30:00+03:30",
+      "files": 427,
+      "changed_files": 29,
+      "semantic_files": 29,
+      "backend": "gemini",
+      "input_tokens": 13005,
+      "output_tokens": 1632,
+      "token_usage_available": true,
+      "note": "graphify 0.9.121 semantic pass over 9 docs + 20 screenshots; measured tokens cover only the run that wrote the graph. Earlier rejected passes of this session (one 29-file chunk at the default budget, one 22-file chunk at --token-budget 6000) were not recorded by graphify because this file's layout is custom."
     }
   ],
   "total_input_tokens": null,
