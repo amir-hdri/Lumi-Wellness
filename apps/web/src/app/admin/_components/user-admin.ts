@@ -33,7 +33,11 @@ export const STATUS_OPTIONS = USER_STATUS_VALUES.map((value) => ({
 export const identitySchema = z.object({
   firstName: nameField("نام را وارد کنید"),
   lastName: nameField("نام خانوادگی را وارد کنید"),
-  email: z.string().trim().min(1, "ایمیل را وارد کنید").email("ایمیل نامعتبر است"),
+  email: z
+    .string()
+    .trim()
+    .min(1, "ایمیل را وارد کنید")
+    .pipe(z.email("ایمیل نامعتبر است")),
   phone: z
     .string()
     .trim()

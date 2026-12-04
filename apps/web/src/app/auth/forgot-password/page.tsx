@@ -15,7 +15,10 @@ import { formatPersianNumber } from "@/lib/utils";
 import { ArrowRight, CheckCircle2, KeyRound } from "lucide-react";
 
 const forgotSchema = z.object({
-  email: z.string().min(1, "ایمیل را وارد کنید").email("ایمیل نامعتبر است"),
+  email: z
+    .string()
+    .min(1, "ایمیل را وارد کنید")
+    .pipe(z.email("ایمیل نامعتبر است")),
 });
 
 type ForgotFormData = z.infer<typeof forgotSchema>;

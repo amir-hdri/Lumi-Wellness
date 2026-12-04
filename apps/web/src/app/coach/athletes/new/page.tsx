@@ -28,7 +28,10 @@ const athleteSchema = z
   .object({
     firstName: z.string().min(1, "نام را وارد کنید"),
     lastName: z.string().min(1, "نام خانوادگی را وارد کنید"),
-    email: z.string().min(1, "ایمیل را وارد کنید").email("ایمیل نامعتبر است"),
+    email: z
+      .string()
+      .min(1, "ایمیل را وارد کنید")
+      .pipe(z.email("ایمیل نامعتبر است")),
     phone: z.string().min(1, "شماره موبایل را وارد کنید"),
     password: z.string().min(6, "رمز عبور باید حداقل ۶ کاراکتر باشد"),
     branchId: z.string().min(1, "شعبهٔ باشگاه مشخص نشد؛ دوباره تلاش کنید"),

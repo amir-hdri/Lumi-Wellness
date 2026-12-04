@@ -19,7 +19,10 @@ const registerSchema = z
   .object({
     firstName: z.string().min(1, "نام را وارد کنید").max(50),
     lastName: z.string().min(1, "نام خانوادگی را وارد کنید").max(50),
-    email: z.string().min(1, "ایمیل را وارد کنید").email("ایمیل نامعتبر است"),
+    email: z
+      .string()
+      .min(1, "ایمیل را وارد کنید")
+      .pipe(z.email("ایمیل نامعتبر است")),
     phone: z.string().min(1, "شماره موبایل را وارد کنید").refine((val) => validateIranianPhone(val), "شماره موبایل نامعتبر است"),
     // Mirrors the server's policy (schemas.py: min 8 chars, ≥1 letter, ≥1
     // digit). The old min(6) let a valid-looking form reach a 422 the client

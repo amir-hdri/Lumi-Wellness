@@ -150,21 +150,21 @@ export function validateMembershipDraft(values: MembershipDraftValues, ctx: z.Re
   if (isUnset(values.planId)) return;
   if (!parseDateInput(values.startDate)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["startDate"],
       message: "تاریخ عضویت را انتخاب کنید",
     });
   }
   if (!periodByMonths(values.periodMonths)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["periodMonths"],
       message: "بازهٔ اشتراک را انتخاب کنید",
     });
   }
   if (isUnset(values.branchId)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["branchId"],
       message: "شعبهٔ باشگاه مشخص نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید",
     });
