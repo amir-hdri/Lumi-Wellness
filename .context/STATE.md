@@ -1,6 +1,6 @@
 <!--schema:2.0.0-->
 <!--agent:buffy-->
-<!--timestamp:2026-12-04T12:15:00+03:30-->
+<!--timestamp:2026-12-04T14:35:00+03:30-->
 
 # 🎯 هدف جاری
 بازبینی کاملِ فول‌استک (همهٔ کامپوننت‌ها و قابلیت‌ها) برای یافتن شکاف و باگ، و سپس پالایش نهایی و دیباگ — با حفظ تصمیمات قبلی (Preserve & Justify) و بدون تغییر مدل داده یا دیتابیس واقعی.
@@ -29,6 +29,7 @@
 - **بستن ۷ moderate (Dependabot):** ریشه `@typescript-eslint/typescript-estree@8.65.0 → minimatch@10.2.6` بود (GHSA-g3hv-75wg-m249 و GHSA-c859-jr93-m5j4، بازهٔ `>=7.0.0 <11.0.1`). نه `npm audit fix` و نه ارتقای `eslint-config-next` به ۱۶.۵ زنجیرهٔ قفل‌شده را جابه‌جا نکردند؛ راه‌حل `overrides` ریشه‌ای `typescript-eslint@^8.74.0` بود که `minimatch@^11` می‌خواهد. `@typescript-eslint/parser` و `eslint-plugin` هم در devDeps وب اعلام شدند چون `eslint.config.js` مستقیم importشان می‌کند. `npm audit` → **۰ آسیب‌پذیری**.
 - **پاک‌سازی درخت کاری:** `.serena/*` (حذف‌شده‌های بی‌کامیت) برگردانده شد، `.context/*.png` به `.gitignore` رفت (اسکرین‌شات‌های محلی)، و خروجی تولیدشدهٔ `graphify-out/*` کامیت شد.
 - **راستی‌آزمایی پایانی این نشست:** `npm audit`=۰؛ `tsc --noEmit`=۰، `eslint . --max-warnings=0`=۰، `vitest`=**۳۵ فایل / ۲۹۰ تست**، `next build`=۰.
+- **پوش سه کامیت + بازبینی `overrides`:** هر چهار دروازه روی درختِ پوش‌شده دوباره سبز شد و `main` پوش شد. بازبینی با نگاه تازه نشان داد `overrides` امروز **بارِ اصلی را حمل نمی‌کند**: `eslint-config-next@16.3.8` خودش `typescript-eslint: ^8.46.0` می‌خواهد و قفل هم روی ۸.۷۴.۰ نشسته، پس نقش واقعی آن فقط «کف نسخه» است؛ هزینه‌اش این است که در اولین major بعدی (۹) باید حذف شود وگرنه درخت invalid می‌شود، نه اینکه بی‌ضرر بماند. اعلام `@typescript-eslint/parser`/`eslint-plugin` هم مستقل از آن لازم است (import مستقیم در flat config).
 
 ## 📁 فایل‌های تغییریافته
 - `backend/app/schemas.py`، `backend/app/routers/notifications.py`، `backend/tests/test_contract_v2.py`
@@ -40,7 +41,7 @@
 - `.context/STATE.md`، `.context/SESSION_LOG.md`
 
 ## 🎯 تسک دقیق بعدی
-۱) توکن‌ها در localStorage → httpOnly cookie با CSRF (XSS/CSP) — هنوز باز است: `TOKENS_KEY = "auth_tokens"` در `AuthProvider.tsx` و خواندنش در `api-client.ts` روی `localStorage`/`sessionStorage`. ۲) CSP با nonce (نیازمند داینامیک‌کردن صفحات استاتیک + اسکریپت inline next-themes). ۳) کنترل تاریخ جلالی به‌جای input بومی میلادی. ۴) bidi «شعبه: Lumi Wellness» در فرم ثبت شاگرد. ۵) دو کپی دستیِ باقی‌مانده از سیاست رمز که آگاهانه دست نخوردند: `auth/reset-password/page.tsx` (فقط `min(8)`، بدون الگوی حرف+رقم) و `twilight/PortalProfile.tsx` (min + regex + hint محلی با متن کمی متفاوت) — `passwordField` آماده است، ولی یکی‌کردنشان پیام دیده‌شده را عوض می‌کند (یکی الگو را ندارد، دیگری نقطهٔ آخر جمله دارد)، پس تصمیمش با محصول است. ۶) بازسازی `graphify-out` با skill گراف (CLI فقط query/explain دارد، زیرفرمان build ندارد).
+۱) توکن‌ها در localStorage → httpOnly cookie با CSRF (XSS/CSP) — هنوز باز است: `TOKENS_KEY = "auth_tokens"` در `AuthProvider.tsx` و خواندنش در `api-client.ts` روی `localStorage`/`sessionStorage`. ۲) CSP با nonce (نیازمند داینامیک‌کردن صفحات استاتیک + اسکریپت inline next-themes). ۳) کنترل تاریخ جلالی به‌جای input بومی میلادی. ۴) bidi «شعبه: Lumi Wellness» در فرم ثبت شاگرد. ۵) دو کپی دستیِ باقی‌مانده از سیاست رمز که آگاهانه دست نخوردند: `auth/reset-password/page.tsx` (فقط `min(8)`، بدون الگوی حرف+رقم) و `twilight/PortalProfile.tsx` (min + regex + hint محلی با متن کمی متفاوت) — `passwordField` آماده است، ولی یکی‌کردنشان پیام دیده‌شده را عوض می‌کند (یکی الگو را ندارد، دیگری نقطهٔ آخر جمله دارد)، پس تصمیمش با محصول است. ۶) بازسازی `graphify-out` با skill گراف (CLI فقط query/explain دارد، زیرفرمان build ندارد). ۷) حذف `overrides` مربوط به `typescript-eslint` هنگام ارتقا به major ۹ (یا جایگزینی‌اش با گیت `npm audit --audit-level=moderate` در CI)؛ امروز کفِ نسخه را نگه می‌دارد ولی تاریخ انقضا دارد.
 
 ## 🧠 تصمیمات فنی و چرایی
 - **`parseApiDate` به‌جای `new Date` در همهٔ ورودی‌های API:** بک‌اند naive UTC ذخیره می‌کند؛ هر خوانش مستقیم، شیفت منطقهٔ زمانی می‌دهد. `formatRelativeTime` تنها بازمانده بود.
@@ -51,6 +52,7 @@
 - **اسم فیلد جدید `expiring_days`:** با alias camelCase در `BaseSchema` به `expiringDays` نگاشت می‌شود و با بقیهٔ API یکدست است.- **ثابت‌های مشترک رمز به‌جای عدد دستی در فرم:** همان استدلالِ نقشهٔ برچسب مشترک؛ `min(6)` دستی در فرم مربی از سیاست سرور جدا افتاده بود. منبع یگانه `auth-helpers` است (Preserve & Justify: پیام و ظاهر تغییر نکرد، فقط منبع یکی شد و به سیاست واقعی سرور رسید).
 - **مرزِ اعتبارسنجی ایمیل در v4:** `z.string().trim().min(1).pipe(z.email())` دو خطای متفاوت («وارد کنید» / «نامعتبر است») و trim را همزمان نگه می‌دارد؛ در مرورگر هر دو مسیر دیده شد.
 - **یک فیلد zod مشترک به‌جای ثابت‌های جدا:** بازبینی `6025bc5` نشان داد «اشتراک ثابت‌ها» فقط پیام‌ها را یکی کرده بود و قاعده در سه اسکیما تکرار می‌شد؛ `passwordField` همان الگوی `membershipDraftShape` است. طول در `.min()` ماند و در regex نرفت تا دو خطا پیام جدا داشته باشند.
+- **کفِ `overrides` عمداً `^8.74.0` است، نه صرفاً «چیزی که آسیب‌پذیر نیست»:** کفِ امن دقیق همین نیست: بازهٔ آسیب‌پذیر تا ۸.۷۲.۲ بود و ۸.۷۲.۳ منتشر نشده، پس ۸.۷۴.۰ مطمئناً پچ‌شده و نسخهٔ تست‌شده است؛ همان چیزی که npm واقعاً resolve کرد. این بند یک تاریخ انقضا دارد: با اولین `typescript-eslint@9` باید حذف شود، چون override قدیمی درخت را invalid می‌کند. جانشین اگر روزی کف نخواستیم: گیت `npm audit --audit-level=moderate` در CI به‌جای پین‌کردن ابزار.
 - **`overrides` ریشه‌ای برای typescript-eslint:** `npm audit fix` نسخهٔ ترنزیتیو قفل‌شده را جابه‌جا نمی‌کند و ارتقای `eslint-config-next` هم آن را بالا نمی‌آورد؛ اعلام `@typescript-eslint/parser`/`eslint-plugin` هم اجباری شد چون ESLint flat config آن‌ها را import می‌کند و hoist اتفاقی شکننده بود (در همین نشست یک بار با `ERR_MODULE_NOT_FOUND` شکست).
 
 ## ⚠️ نکات حساس و موانع
