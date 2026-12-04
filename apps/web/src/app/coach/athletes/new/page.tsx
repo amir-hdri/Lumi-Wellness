@@ -15,7 +15,12 @@ import { TwilightCard } from "@/components/twilight/controls";
 import { MembershipAtCreation } from "@/components/membership/MembershipAtCreation";
 import { useCreateMembership, useCreateUser, useMembershipPlans, usePrimaryBranch } from "@/hooks/use-api";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { apiErrorMessage } from "@/components/auth/auth-helpers";
+import {
+  apiErrorMessage,
+  PASSWORD_LENGTH_MESSAGE,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PATTERN_MESSAGE,
+} from "@/components/auth/auth-helpers";
 import {
   buildMembershipInput,
   membershipDraftDefaults,
@@ -33,7 +38,13 @@ const athleteSchema = z
       .min(1, "ایمیل را وارد کنید")
       .pipe(z.email("ایمیل نامعتبر است")),
     phone: z.string().min(1, "شماره موبایل را وارد کنید"),
-    password: z.string().min(6, "رمز عبور باید حداقل ۶ کاراکتر باشد"),
+    // Mirrors the server's policy (schemas.py: min 8 chars, ≥1 letter, ≥1
+    // digit). The old min(6) let a 6–7 character password through and the
+    // server's 422 surfaced as the generic "خطا در ثبت شاگرد جدید".
+    password: z
+      .string()
+      .min(PASSWORD_MIN_LENGTH, PASSWORD_LENGTH_MESSAGE)
+      .refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), PASSWORD_PATTERN_MESSAGE),
     branchId: z.string().min(1, "شعبهٔ باشگاه مشخص نشد؛ دوباره تلاش کنید"),
     ...membershipDraftShape,
   })

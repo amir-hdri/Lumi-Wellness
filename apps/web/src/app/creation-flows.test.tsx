@@ -194,6 +194,18 @@ describe('athlete intake authorization', () => {
     await user.click(screen.getByRole('button', { name: 'ثبت شاگرد' }));
     await waitFor(() => expect(m.createUser).toHaveBeenCalledWith(expect.objectContaining({ password: 'Secure123', branchId: 'branch-id', role: 'athlete' })));
   });
+
+  it('rejects a password the server would refuse instead of submitting it', async () => {
+    m.user.role = 'admin';
+    render(<NewAthletePage />);
+    const user = await fillAccount();
+    const password = screen.getByLabelText(/^رمز عبور/);
+    await user.clear(password);
+    await user.type(password, 'secret1');
+    await user.click(screen.getByRole('button', { name: 'ثبت شاگرد' }));
+    await waitFor(() => expect(screen.getByText('رمز عبور باید حداقل ۸ کاراکتر باشد')).toBeInTheDocument());
+    expect(m.createUser).not.toHaveBeenCalled();
+  });
 });
 
 describe('exercise library actions', () => {
