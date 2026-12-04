@@ -195,15 +195,19 @@ describe('athlete intake authorization', () => {
     await waitFor(() => expect(m.createUser).toHaveBeenCalledWith(expect.objectContaining({ password: 'Secure123', branchId: 'branch-id', role: 'athlete' })));
   });
 
-  it('rejects a password the server would refuse instead of submitting it', async () => {
+  // Both halves of the server policy: too short, and missing a digit.
+  it.each([
+    ['secret1', 'رمز عبور باید حداقل ۸ کاراکتر باشد'],
+    ['onlyletters', 'رمز عبور باید شامل حرف و رقم باشد'],
+  ])('refuses the "%s" password the server would reject instead of submitting it', async (passwordValue, message) => {
     m.user.role = 'admin';
     render(<NewAthletePage />);
     const user = await fillAccount();
     const password = screen.getByLabelText(/^رمز عبور/);
     await user.clear(password);
-    await user.type(password, 'secret1');
+    await user.type(password, passwordValue);
     await user.click(screen.getByRole('button', { name: 'ثبت شاگرد' }));
-    await waitFor(() => expect(screen.getByText('رمز عبور باید حداقل ۸ کاراکتر باشد')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(message)).toBeInTheDocument());
     expect(m.createUser).not.toHaveBeenCalled();
   });
 });

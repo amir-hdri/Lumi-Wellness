@@ -12,7 +12,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { CtaButton } from "@/components/twilight/controls";
 import { ArrowRight } from "lucide-react";
-import { apiErrorMessage, homeForRole, PASSWORD_LENGTH_MESSAGE, PASSWORD_PATTERN_MESSAGE } from "@/components/auth/auth-helpers";
+import { apiErrorMessage, homeForRole, passwordField } from "@/components/auth/auth-helpers";
 import { validateIranianPhone } from "@/lib/utils";
 
 const registerSchema = z
@@ -24,13 +24,7 @@ const registerSchema = z
       .min(1, "ایمیل را وارد کنید")
       .pipe(z.email("ایمیل نامعتبر است")),
     phone: z.string().min(1, "شماره موبایل را وارد کنید").refine((val) => validateIranianPhone(val), "شماره موبایل نامعتبر است"),
-    // Mirrors the server's policy (schemas.py: min 8 chars, ≥1 letter, ≥1
-    // digit). The old min(6) let a valid-looking form reach a 422 the client
-    // then reported as a generic failure.
-    password: z
-      .string()
-      .min(8, PASSWORD_LENGTH_MESSAGE)
-      .refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), PASSWORD_PATTERN_MESSAGE),
+    password: passwordField,
     confirmPassword: z.string().min(1, "تکرار رمز عبور را وارد کنید"),
     branchId: z.string().optional(),
     acceptTerms: z.boolean().refine((accepted) => accepted, "پذیرش قوانین الزامی است"),

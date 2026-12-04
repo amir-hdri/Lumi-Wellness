@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_PATTERN,
-  PASSWORD_PATTERN_MESSAGE,
-} from "@/components/auth/auth-helpers";
+import { passwordField } from "@/components/auth/auth-helpers";
 import { membershipDraftShape, validateMembershipDraft } from "@/lib/membership-draft";
 import { validateIranianPhone } from "@/lib/utils";
 import type { Notification, Payment, UserStatus } from "@/lib/types";
@@ -49,11 +45,6 @@ export const identitySchema = z.object({
 
 export type IdentityFormData = z.infer<typeof identitySchema>;
 
-const newPasswordField = z
-  .string()
-  .min(PASSWORD_MIN_LENGTH, `رمز عبور باید حداقل ${PASSWORD_MIN_LENGTH} کاراکتر باشد`)
-  .regex(PASSWORD_PATTERN, PASSWORD_PATTERN_MESSAGE);
-
 /**
  * Creating an account: identity, the first password, and — for an athlete — the
  * optional first term (plan, membership date, period). The three membership
@@ -66,14 +57,14 @@ const newPasswordField = z
  */
 export const newUserSchema = identitySchema
   .omit({ status: true })
-  .extend({ password: newPasswordField, ...membershipDraftShape })
+  .extend({ password: passwordField, ...membershipDraftShape })
   .superRefine(validateMembershipDraft);
 
 export type NewUserFormData = z.infer<typeof newUserSchema>;
 
 /** An admin resetting someone else's password — no current password needed. */
 export const resetPasswordSchema = z
-  .object({ newPassword: newPasswordField, confirmPassword: z.string().min(1, "تکرار رمز عبور را وارد کنید") })
+  .object({ newPassword: passwordField, confirmPassword: z.string().min(1, "تکرار رمز عبور را وارد کنید") })
   .refine((values) => values.newPassword === values.confirmPassword, {
     message: "رمز عبور و تکرار آن یکسان نیستند",
     path: ["confirmPassword"],

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { UserRole } from "@/lib/types";
 
 /**
@@ -52,15 +53,24 @@ export function panelLabelForRole(role: UserRole): string {
   }
 }
 
-/**
- * Mirrors the server-side policy (min 8 characters, at least one letter and one
- * digit). Validating it client-side turns an opaque 422 into an inline hint.
- */
-export const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_LENGTH_MESSAGE = "رمز عبور باید حداقل ۸ کاراکتر باشد";
 export const PASSWORD_PATTERN_MESSAGE = "رمز عبور باید شامل حرف و رقم باشد";
 export const PASSWORD_HINT = "حداقل ۸ کاراکتر، شامل حرف و رقم";
+
+/**
+ * The one definition of the password policy (min 8 characters, at least one
+ * letter and one digit), mirroring `schemas.py`. Every account-intake form uses
+ * this field, so the rule cannot drift from the server — or from the next form
+ * that needs it. Validating client-side turns an opaque 422 into an inline hint.
+ *
+ * Length stays in `.min()` rather than in the pattern so the two failures keep
+ * their own message; a regex carrying `{8,}` would report both at once.
+ */
+export const passwordField = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, PASSWORD_LENGTH_MESSAGE)
+  .refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), PASSWORD_PATTERN_MESSAGE);
 
 interface HttpErrorShape {
   response?: { status?: number; data?: { error?: string; message?: string } };

@@ -15,12 +15,7 @@ import { TwilightCard } from "@/components/twilight/controls";
 import { MembershipAtCreation } from "@/components/membership/MembershipAtCreation";
 import { useCreateMembership, useCreateUser, useMembershipPlans, usePrimaryBranch } from "@/hooks/use-api";
 import { useAuth } from "@/components/auth/AuthProvider";
-import {
-  apiErrorMessage,
-  PASSWORD_LENGTH_MESSAGE,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_PATTERN_MESSAGE,
-} from "@/components/auth/auth-helpers";
+import { apiErrorMessage, PASSWORD_HINT, passwordField } from "@/components/auth/auth-helpers";
 import {
   buildMembershipInput,
   membershipDraftDefaults,
@@ -38,13 +33,7 @@ const athleteSchema = z
       .min(1, "ایمیل را وارد کنید")
       .pipe(z.email("ایمیل نامعتبر است")),
     phone: z.string().min(1, "شماره موبایل را وارد کنید"),
-    // Mirrors the server's policy (schemas.py: min 8 chars, ≥1 letter, ≥1
-    // digit). The old min(6) let a 6–7 character password through and the
-    // server's 422 surfaced as the generic "خطا در ثبت شاگرد جدید".
-    password: z
-      .string()
-      .min(PASSWORD_MIN_LENGTH, PASSWORD_LENGTH_MESSAGE)
-      .refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), PASSWORD_PATTERN_MESSAGE),
+    password: passwordField,
     branchId: z.string().min(1, "شعبهٔ باشگاه مشخص نشد؛ دوباره تلاش کنید"),
     ...membershipDraftShape,
   })
@@ -200,7 +189,7 @@ export default function NewAthletePage() {
             <Input label="ایمیل" type="email" placeholder="ali@example.com" error={errors.email?.message} {...register("email")} />
             <Input label="شماره موبایل" type="tel" placeholder="09121112233" error={errors.phone?.message} {...register("phone")} />
           </div>
-          <Input label="رمز عبور" type="password" placeholder="••••••••" error={errors.password?.message} {...register("password")} />
+          <Input label="رمز عبور" type="password" placeholder="••••••••" hint={PASSWORD_HINT} error={errors.password?.message} {...register("password")} />
           <div className="space-y-1.5">
             <p className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">
               {selectedBranch
