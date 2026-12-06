@@ -48,7 +48,7 @@ export default function CoachDashboard() {
         subtitle="جلسه‌ها، بازبینی‌ها و پیشرفت شاگردانت در یک نگاه."
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="شاگردان" value={formatPersianNumber(dashboard.totalAthletes ?? dashboard.athletesCount ?? 0)} />
         <StatCard label="برنامه‌های فعال" value={formatPersianNumber(dashboard.activePrograms ?? 0)} />
         <StatCard label="جلسات امروز" value={formatPersianNumber(dashboard.todaySessions ?? 0)} />
@@ -62,7 +62,7 @@ export default function CoachDashboard() {
             const Icon = action.icon;
             return (
               <Link key={action.href} href={action.href} className="group flex shrink-0 flex-col items-center gap-2 focus:outline-none">
-                <div className="flex h-[58px] w-[58px] items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-colors group-hover:border-primary/50 group-hover:bg-secondary group-hover:text-primary">
+                <div className="lift flex h-[58px] w-[58px] items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm group-hover:border-primary/50 group-hover:bg-secondary group-hover:text-primary">
                   <Icon className="h-5 w-5" strokeWidth={1.75} />
                 </div>
                 <span className="text-[11px] text-muted-foreground transition-colors group-hover:text-foreground">

@@ -24,7 +24,7 @@ export function PageShell({ children, className }: { children: ReactNode; classN
       initial={reduced ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduced ? 0 : DURATION.page, ease: EASE_OUT }}
-      className={cn("flex min-w-0 flex-col gap-6 pb-6 text-foreground", className)}
+      className={cn("stagger-children flex min-w-0 flex-col gap-6 pb-6 text-foreground", className)}
     >
       {children}
     </motion.div>

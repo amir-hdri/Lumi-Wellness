@@ -30,7 +30,10 @@ export function PageHeader({
         </h1>
         {subtitle ? <p className="mt-1.5 max-w-2xl font-sans text-sm leading-7 text-muted-foreground">{subtitle}</p> : null}
       </div>
-      {action ? <div className="flex max-w-full flex-wrap items-center gap-2">{action}</div> : null}
+      {/* Action links are text-sized by default; 24px is the WCAG 2.5.8 floor. */}
+      {action ? (
+        <div className="flex max-w-full flex-wrap items-center gap-2 [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center">{action}</div>
+      ) : null}
     </div>
   );
 }
@@ -47,7 +50,7 @@ export function SectionTitle({
   return (
     <div className={cn("flex flex-wrap items-center justify-between gap-3", className)}>
       <h2 className="min-w-0 font-serif text-lg font-medium leading-relaxed text-foreground">{children}</h2>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="shrink-0 [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center">{action}</div> : null}
     </div>
   );
 }

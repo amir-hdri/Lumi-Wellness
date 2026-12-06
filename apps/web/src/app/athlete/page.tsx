@@ -135,7 +135,7 @@ export default function AthleteDashboard() {
           title="مشاهده تاریخچه و استریک"
         >
           <Flame className="h-3.5 w-3.5 fill-blush/25 text-blush" strokeWidth={1.75} />
-          <span className="font-sans text-[11px] font-semibold tracking-wider">
+          <span className="font-sans text-[11px] font-semibold">
             {stats ? formatPersianNumber(stats.currentStreak) : "—"} روز
           </span>
         </Link>
@@ -199,7 +199,7 @@ export default function AthleteDashboard() {
             "border-cream/40 bg-cream/20 text-primary",
             "border-primary/30 bg-primary/10 text-primary",
           ][ci % 3];
-          const circleClassName = `flex h-[58px] w-[58px] items-center justify-center rounded-full border shadow-sm transition-colors group-hover:border-primary/50 ${tone}`;
+          const circleClassName = `lift flex h-[58px] w-[58px] items-center justify-center rounded-full border shadow-sm group-hover:border-primary/50 ${tone}`;
           if (cat.isBreathing) {
             return (
               <button

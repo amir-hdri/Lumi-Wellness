@@ -34,7 +34,7 @@ export function TwilightCard({
     <div
       className={cn(
         "rounded-2xl border border-border bg-card p-4",
-        hover && "transition-colors hover:border-border",
+        hover && "lift hover:border-primary/30",
         className
       )}
     >
@@ -225,7 +225,9 @@ export function StatCard({
         className
       )}
     >
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
+      {/* Persian labels: no uppercase and no letter-spacing — tracking breaks
+          Arabic-script joins. 11px + weight carries the hierarchy instead. */}
+      <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
       <div className="mt-3 flex items-baseline gap-1">
         <span className="font-sans text-2xl font-normal tabular-nums tracking-tight text-foreground">{value}</span>
         {suffix ? <span className="text-xs text-muted-foreground">{suffix}</span> : null}
