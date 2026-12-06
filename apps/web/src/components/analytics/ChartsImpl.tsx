@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useReducedMotion } from "framer-motion";
 import type { CheckIn, CoachDashboardData, Payment } from "@/lib/types";
 import { cn, formatCurrency, formatPersianNumber } from "@/lib/utils";
@@ -108,6 +108,18 @@ export function SessionDurationChart({ checkIns, compact = false }: { checkIns: 
     return <EmptyChart className={compact ? "h-44" : undefined} message="برای نمایش روند جلسات، حداقل دو جلسه تکمیل‌شده لازم است." />;
   }
 
+  // Check-outs are optional: a fortnight of open sessions would otherwise
+  // render an empty grid of zero-height bars, which reads as a broken chart
+  // rather than as missing data.
+  if (data.every((row) => row.duration === 0)) {
+    return (
+      <EmptyChart
+        className={compact ? "h-44" : undefined}
+        message="مدت جلسه‌ها ثبت نشده است؛ بعد از چک‌اوت، مدت هر جلسه اینجا نمایش داده می‌شود."
+      />
+    );
+  }
+
   return (
     <div className={cn(compact ? "h-44" : "h-72")} dir="ltr" role="img" aria-label="نمودار مدت جلسات تکمیل‌شده به تفکیک تاریخ">
       <ResponsiveContainer width="100%" height="100%">
@@ -141,8 +153,19 @@ export function AthleteProgressChart({ athletes }: { athletes: CoachAthlete[] })
     return <EmptyChart message="برای مقایسه پیشرفت، حداقل دو شاگرد دارای برنامه لازم است." />;
   }
 
+  // All-zero progress is real but not chartable: seven full-width gridlines
+  // with two hairline bars at the axis look like a rendering failure.
+  if (data.every((row) => !row.progress)) {
+    return <EmptyChart message="هنوز پیشرفتی در برنامه‌ها ثبت نشده است؛ با تکمیل حرکت‌ها، مقایسه اینجا ساخته می‌شود." />;
+  }
+
+  // The chart used to be a fixed h-72 (288px). With two athletes that left
+  // ~200px of empty canvas below two thin bars, so the height now follows the
+  // number of rows and never drops below a readable 160px.
+  const chartHeight = Math.max(160, data.length * 56);
+
   return (
-    <div className="h-72" dir="ltr" role="img" aria-label="نمودار مقایسه درصد تکمیل برنامه شاگردان">
+    <div style={{ height: chartHeight }} dir="ltr" role="img" aria-label="نمودار مقایسه درصد تکمیل برنامه شاگردان">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 10, left: 4, bottom: 0 }}>
           <CartesianGrid horizontal={false} stroke={twilightGrid} strokeDasharray="3 6" />
@@ -153,7 +176,27 @@ export function AthleteProgressChart({ athletes }: { athletes: CoachAthlete[] })
             contentStyle={twilightTooltip.contentStyle as any}
             formatter={(value, _name, item) => [`${formatPersianNumber(value as number)}٪`, (item.payload as any).program ?? "بدون برنامه فعال"] as any}
           />
-          <Bar dataKey="progress" fill="var(--color-primary)" radius={[0, 6, 6, 0]} maxBarSize={20} isAnimationActive={!reduceMotion} animationDuration={1000} animationEasing="ease-out" />
+          {/* Every row renders a full-width track, so a 0% athlete still reads
+              as "no progress yet" instead of an empty canvas. */}
+          <Bar
+            dataKey="progress"
+            fill="var(--color-primary)"
+            radius={[0, 6, 6, 0]}
+            maxBarSize={20}
+            background={{ fill: "var(--color-secondary)", radius: 6 }}
+            isAnimationActive={!reduceMotion}
+            animationDuration={1000}
+            animationEasing="ease-out"
+          >
+            <LabelList
+              dataKey="progress"
+              position="right"
+              formatter={(value) => `${formatPersianNumber(Number(value ?? 0))}٪`}
+              fill="var(--color-muted-foreground)"
+              fontSize={11}
+              fontFamily="var(--font-sans)"
+            />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

@@ -82,7 +82,10 @@ export function ReadinessWidget() {
           {(query.error as Error)?.message || "خطا در بارگذاری وضعیت امروز"}
         </p>
       ) : (
-        <div className="no-scrollbar flex items-stretch gap-2 overflow-x-auto py-1" role="group" aria-label="انتخاب وضعیت آمادگی امروز">
+        // Wraps instead of scrolling sideways: five 72px buttons plus gaps are
+        // wider than a 390px card, so the last pill used to sit half outside
+        // the card edge. 3 + 2 is the widest readable split.
+        <div className="flex flex-wrap items-stretch gap-2 py-1" role="group" aria-label="انتخاب وضعیت آمادگی امروز">
           {READINESS_STATES.map((item) => {
             const Icon = item.icon;
             const isSelected = todayState === item.id;
@@ -94,14 +97,14 @@ export function ReadinessWidget() {
                 onClick={() => handleSelect(item.id)}
                 disabled={mutation.isPending}
                 className={cn(
-                  "flex min-h-11 min-w-[72px] flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 transition-colors disabled:cursor-wait disabled:opacity-60",
+                  "flex min-h-11 min-w-[92px] flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 transition-colors disabled:cursor-wait disabled:opacity-60",
                   isSelected
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-muted-foreground hover:text-foreground"
                 )}
               >
                 <Icon className="h-4 w-4" strokeWidth={1.75} />
-                <span className="text-[11px] font-medium">{item.label}</span>
+                <span className="text-center text-[11px] font-medium leading-tight">{item.label}</span>
               </button>
             );
           })}
@@ -124,12 +127,12 @@ export function ReadinessWidget() {
             هنوز وضعیتی ثبت نشده — اولین وضعیت را از بالا انتخاب کنید
           </p>
         ) : (
-          <ol aria-live="polite" className="flex items-stretch gap-1.5 overflow-x-auto">
+          <ol aria-live="polite" className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
             {historyRows.map((row) => (
               <li
                 key={row.day}
                 title={`${formatDate(row.day)}: ${labelFor(row.state)}`}
-                className="flex min-w-[44px] flex-1 flex-col items-center gap-1.5 rounded-lg border border-border bg-card px-1 py-2"
+                className="flex flex-col items-center gap-1.5 rounded-lg border border-border bg-card px-1 py-2"
               >
                 <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-full", STATE_DOT[row.state] ?? "bg-muted-foreground")} />
                 <span className="text-[10px] text-muted-foreground">
