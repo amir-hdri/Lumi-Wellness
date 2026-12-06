@@ -5,6 +5,12 @@ from typing import Any, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.normalization import (
+    NATIONAL_ID_INVALID_MESSAGE,
+    is_valid_national_id,
+    normalize_national_id,
+)
+
 
 def to_camel(string: str) -> str:
     parts = string.split("_")
@@ -35,6 +41,24 @@ PASSWORD_POLICY_MESSAGE = (
 )
 
 
+def validate_national_id_optional(value):
+    """Fold numerals/separators, then enforce the national-code checksum.
+
+    An empty value means "not provided": self-registration and staff intake may
+    leave it blank, and an update sends an empty value to clear the field.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(NATIONAL_ID_INVALID_MESSAGE)
+    code = normalize_national_id(value)
+    if not code:
+        return None
+    if not is_valid_national_id(code):
+        raise ValueError(NATIONAL_ID_INVALID_MESSAGE)
+    return code
+
+
 def validate_password_policy(value: str) -> str:
     if not isinstance(value, str) or len(value) < PASSWORD_MIN_LENGTH:
         raise ValueError(PASSWORD_POLICY_MESSAGE)
@@ -63,6 +87,9 @@ class RegisterRequest(BaseModel):
     first_name: str = Field(..., alias="firstName", max_length=100)
     last_name: str = Field(..., alias="lastName", max_length=100)
     phone: str = Field(default="", max_length=100)
+    # Optional so existing accounts and staff intake without an ID still work;
+    # when present it becomes a login identifier, so it is checksum-validated.
+    national_id: Optional[str] = Field(default=None, alias="nationalId", max_length=20)
     # NOTE: role is intentionally omitted — the server hardcodes "athlete"
     # for self-registration to prevent privilege escalation.
     branch_id: Optional[str] = Field(default=None, alias="branchId")
@@ -70,6 +97,7 @@ class RegisterRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     _check_password = field_validator("password")(validate_password_policy)
+    _check_national_id = field_validator("national_id", mode="before")(validate_national_id_optional)
 
 
 class RefreshRequest(BaseModel):
@@ -101,6 +129,7 @@ class UserResponse(BaseSchema):
     first_name: str = Field(max_length=100)
     last_name: str = Field(max_length=100)
     phone: str = Field(max_length=100)
+    national_id: Optional[str] = None
     role: str
     status: str
     avatar_url: Optional[str] = None
@@ -116,9 +145,12 @@ class UserCreate(BaseSchema):
     first_name: str = Field(max_length=100)
     last_name: str = Field(max_length=100)
     phone: str = Field(default="", max_length=100)
+    national_id: Optional[str] = Field(default=None, max_length=20)
     # role is set server-side (default "athlete"); admin can specify via AdminUserCreate
     status: str = "active"
     branch_id: Optional[str] = None
+
+    _check_national_id = field_validator("national_id", mode="before")(validate_national_id_optional)
 
 
 class UserUpdate(BaseSchema):
@@ -126,11 +158,16 @@ class UserUpdate(BaseSchema):
     first_name: Optional[str] = Field(default=None, max_length=100)
     last_name: Optional[str] = Field(default=None, max_length=100)
     phone: Optional[str] = Field(default=None, max_length=100)
+    # Employees (admin/reception) may correct it; self-service edits drop it in
+    # the handler, exactly like `email`, so identity stays staff-verified.
+    national_id: Optional[str] = Field(default=None, max_length=20)
     status: Optional[str] = None
     branch_id: Optional[str] = None
     avatar_url: Optional[str] = None
     # role is intentionally excluded — only admins can update roles via a dedicated endpoint
     # password is handled via a separate /users/{user_id}/password endpoint
+
+    _check_national_id = field_validator("national_id", mode="before")(validate_national_id_optional)
 
     @field_validator("email", "first_name", "last_name", "phone", "status", mode="before")
     @classmethod
@@ -165,6 +202,7 @@ class AdminUserCreate(BaseModel):
     first_name: str = Field(..., alias="firstName", max_length=100)
     last_name: str = Field(..., alias="lastName", max_length=100)
     phone: str = Field(default="", max_length=100)
+    national_id: Optional[str] = Field(default=None, alias="nationalId", max_length=20)
     role: str = "athlete"
     status: str = "active"
     # branchId was silently dropped (no alias on a plain BaseModel), so the
@@ -175,6 +213,7 @@ class AdminUserCreate(BaseModel):
 
     _check_password = field_validator("password")(validate_password_policy)
     _check_status = field_validator("status")(UserUpdate.validate_status.__func__)
+    _check_national_id = field_validator("national_id", mode="before")(validate_national_id_optional)
 
 
 class PasswordChangeRequest(BaseModel):

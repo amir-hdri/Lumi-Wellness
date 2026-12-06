@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { passwordField } from "@/components/auth/auth-helpers";
+import { nationalIdField, passwordField } from "@/components/auth/auth-helpers";
 import { membershipDraftShape, validateMembershipDraft } from "@/lib/membership-draft";
 import { validateIranianPhone } from "@/lib/utils";
 import type { Notification, Payment, UserStatus } from "@/lib/types";
@@ -39,6 +39,9 @@ export const identitySchema = z.object({
     .trim()
     .min(1, "شماره موبایل را وارد کنید")
     .refine(validateIranianPhone, "شماره موبایل معتبر نیست (مثلاً ۰۹۱۲۱۱۱۲۲۳۳)"),
+  // Optional at the desk: a member may join before their card is at hand. The
+  // server still validates the checksum and enforces uniqueness.
+  nationalId: nationalIdField(false),
   status: z.enum(USER_STATUS_VALUES),
   branchId: z.string().optional(),
 });

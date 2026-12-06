@@ -188,7 +188,14 @@ export const mockService = {
   // new pair. Tokens are opaque demo strings; only their expiries matter.
   async login(email: string, password: string): Promise<ApiResponse<{ user: User; tokens: AuthTokens }>> {
     await sleep(DELAY);
-    const user = mockUsers.find((u) => u.email.toLowerCase() === email.toLowerCase());
+    // The server accepts email, phone, username or national code here; the
+    // fixture store supports the first and the last of those.
+    const nationalId = email.replace(/\D/g, "");
+    const user = mockUsers.find(
+      (u) =>
+        u.email.toLowerCase() === email.trim().toLowerCase() ||
+        (nationalId.length === 10 && !!u.nationalId && u.nationalId === nationalId)
+    );
     if (!user || passwordOf(user.id) !== password) {
       throw new Error("ایمیل یا رمز عبور درست نیست");
     }
@@ -200,11 +207,14 @@ export const mockService = {
   },
 
   async register(data: {
-    email: string; password: string; firstName: string; lastName: string; phone?: string; branchId?: string;
+    email: string; password: string; firstName: string; lastName: string; phone?: string; nationalId?: string; branchId?: string;
   }): Promise<ApiResponse<{ user: User; tokens: AuthTokens }>> {
     await sleep(DELAY);
     if (mockUsers.some((u) => u.email.toLowerCase() === data.email.toLowerCase())) {
       throw new Error("این ایمیل قبلاً ثبت شده است");
+    }
+    if (data.nationalId && mockUsers.some((u) => u.nationalId === data.nationalId)) {
+      throw new Error("این کد ملی قبلاً ثبت شده است");
     }
     assertPasswordPolicy(data.password);
     const branch = data.branchId ? mockBranches.find((b) => b.id === data.branchId) : undefined;
@@ -214,6 +224,7 @@ export const mockService = {
       firstName: data.firstName,
       lastName: data.lastName,
       phone: data.phone ?? "",
+      nationalId: data.nationalId || undefined,
       role: "athlete",
       status: "active",
       avatarUrl: "",
@@ -335,7 +346,8 @@ export const mockService = {
     await sleep(DELAY);
     const user: User = {
       id: generateId(), email: data.email || "", firstName: data.firstName || "",
-      lastName: data.lastName || "", phone: data.phone || "", role: data.role || "athlete",
+      lastName: data.lastName || "", phone: data.phone || "", nationalId: data.nationalId || undefined,
+      role: data.role || "athlete",
       status: "active", branchId: data.branchId, branchName: data.branchName,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     };

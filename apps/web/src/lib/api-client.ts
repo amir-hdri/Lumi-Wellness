@@ -197,7 +197,7 @@ export class ApiClient {
     return res.data;
   }
 
-  async register(data: { email: string; password: string; firstName: string; lastName: string; phone: string; branchId?: string }): Promise<ApiResponse<AuthPayload>> {
+  async register(data: { email: string; password: string; firstName: string; lastName: string; phone: string; nationalId?: string; branchId?: string }): Promise<ApiResponse<AuthPayload>> {
     const res = await this.client.post<ApiResponse<AuthPayload>>("/auth/register", data);
     return res.data;
   }

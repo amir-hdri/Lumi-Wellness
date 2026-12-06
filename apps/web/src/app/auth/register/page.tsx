@@ -12,7 +12,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { CtaButton } from "@/components/twilight/controls";
 import { ArrowRight } from "lucide-react";
-import { apiErrorMessage, homeForRole, passwordField } from "@/components/auth/auth-helpers";
+import { apiErrorMessage, homeForRole, nationalIdField, passwordField } from "@/components/auth/auth-helpers";
 import { validateIranianPhone } from "@/lib/utils";
 
 const registerSchema = z
@@ -24,6 +24,9 @@ const registerSchema = z
       .min(1, "ایمیل را وارد کنید")
       .pipe(z.email("ایمیل نامعتبر است")),
     phone: z.string().min(1, "شماره موبایل را وارد کنید").refine((val) => validateIranianPhone(val), "شماره موبایل نامعتبر است"),
+    // Required at signup: the national code is also a login identifier, and
+    // uniqueness is checked on the server (`POST /auth/register`).
+    nationalId: nationalIdField(),
     password: passwordField,
     confirmPassword: z.string().min(1, "تکرار رمز عبور را وارد کنید"),
     branchId: z.string().optional(),
@@ -86,6 +89,7 @@ export default function RegisterPage() {
       lastName: "",
       email: "",
       phone: "",
+      nationalId: "",
       password: "",
       confirmPassword: "",
       acceptTerms: false,
@@ -103,6 +107,7 @@ export default function RegisterPage() {
         firstName: data.firstName,
         lastName: data.lastName,
         phone: data.phone,
+        nationalId: data.nationalId,
         // Single-branch product: /branches needs a session, so the signup call
         // sends no branch and the server files the athlete under the gym's one
         // branch. → backend/app/routers/auth.py register()
@@ -150,6 +155,22 @@ export default function RegisterPage() {
                 <input id="lastName" placeholder="محمدی" autoComplete="family-name" className={inputClassName} {...register("lastName")} />
               </Field>
             </div>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.18 }}>
+            <Field id="nationalId" label="کد ملی" error={errors.nationalId?.message}>
+              <input
+                id="nationalId"
+                type="text"
+                dir="ltr"
+                placeholder="0012345679"
+                autoComplete="off"
+                inputMode="numeric"
+                maxLength={10}
+                className={inputClassName}
+                {...register("nationalId")}
+              />
+            </Field>
           </motion.div>
 
           <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}>

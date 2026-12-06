@@ -32,6 +32,8 @@ export interface User {
   firstName: string;
   lastName: string;
   phone: string;
+  /** Iranian national code (10 digits). Absent on accounts registered before it existed. */
+  nationalId?: string | null;
   role: UserRole;
   status: UserStatus;
   avatarUrl?: string;

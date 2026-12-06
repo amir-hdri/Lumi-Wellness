@@ -94,6 +94,7 @@ function UserEditForm({ user, onDone }: { user: User; onDone: () => void }) {
       lastName: user.lastName,
       email: user.email,
       phone: user.phone,
+      nationalId: user.nationalId ?? "",
       status: user.status,
     },
   });
@@ -109,6 +110,7 @@ function UserEditForm({ user, onDone }: { user: User; onDone: () => void }) {
           lastName: data.lastName,
           email: data.email,
           phone: data.phone,
+          nationalId: data.nationalId ?? "",
           status: data.status,
         },
       });
@@ -143,6 +145,18 @@ function UserEditForm({ user, onDone }: { user: User; onDone: () => void }) {
         inputMode="tel"
         error={errors.phone?.message}
         {...register("phone")}
+      />
+      <Input
+        id="edit-national-id"
+        label="کد ملی"
+        dir="ltr"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="0012345679"
+        maxLength={10}
+        hint="با این کد هم می‌تواند وارد شود؛ خالی بگذارید تا پاک شود"
+        error={errors.nationalId?.message}
+        {...register("nationalId")}
       />
       <Field label="وضعیت حساب" error={errors.status?.message}>
         {(control) => (

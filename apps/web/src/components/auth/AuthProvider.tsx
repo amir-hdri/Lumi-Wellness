@@ -35,6 +35,7 @@ interface RegisterData {
   firstName: string;
   lastName: string;
   phone: string;
+  nationalId?: string;
   branchId?: string;
 }
 
@@ -211,6 +212,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       firstName: data.firstName,
       lastName: data.lastName,
       phone: data.phone,
+      ...(data.nationalId ? { nationalId: data.nationalId } : {}),
       ...(data.branchId ? { branchId: data.branchId } : {}),
     };
     const response = (USE_MOCK

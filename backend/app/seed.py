@@ -143,21 +143,23 @@ BRANCHES = [
     },
 ]
 
+# `national_id` values are checksum-valid 10-digit codes (see
+# app.auth.is_valid_national_id) so the demo accounts can sign in by code.
 COACHES = [
-    {"email": "coach1@gymapp.ir", "first_name": "علی", "last_name": "مرادی", "phone": "09122222222", "branch": 0},
-    {"email": "coach2@gymapp.ir", "first_name": "سارا", "last_name": "احمدی", "phone": "09123333333", "branch": 0},
-    {"email": "coach3@gymapp.ir", "first_name": "مهسا", "last_name": "کریمی", "phone": "09124444444", "branch": 1},
+    {"email": "coach1@gymapp.ir", "first_name": "علی", "last_name": "مرادی", "phone": "09122222222", "national_id": "0033333335", "branch": 0},
+    {"email": "coach2@gymapp.ir", "first_name": "سارا", "last_name": "احمدی", "phone": "09123333333", "national_id": "0044444443", "branch": 0},
+    {"email": "coach3@gymapp.ir", "first_name": "مهسا", "last_name": "کریمی", "phone": "09124444444", "national_id": "0055555551", "branch": 1},
 ]
 
 ATHLETES = [
-    {"email": "athlete1@gymapp.ir", "first_name": "رضا", "last_name": "تهرانی", "branch": 0, "rate": 0.55, "peak": 18},
-    {"email": "athlete2@gymapp.ir", "first_name": "مریم", "last_name": "نوری", "branch": 0, "rate": 0.45, "peak": 8},
-    {"email": "athlete3@gymapp.ir", "first_name": "امیر", "last_name": "صادقی", "branch": 0, "rate": 0.35, "peak": 19},
-    {"email": "athlete4@gymapp.ir", "first_name": "زهرا", "last_name": "موسوی", "branch": 0, "rate": 0.30, "peak": 17},
-    {"email": "athlete5@gymapp.ir", "first_name": "حسین", "last_name": "کاظمی", "branch": 0, "rate": 0.50, "peak": 7},
-    {"email": "athlete6@gymapp.ir", "first_name": "نیلوفر", "last_name": "بهرامی", "branch": 0, "rate": 0.25, "peak": 20},
-    {"email": "athlete7@gymapp.ir", "first_name": "سینا", "last_name": "یزدانی", "branch": 1, "rate": 0.40, "peak": 18},
-    {"email": "athlete8@gymapp.ir", "first_name": "الهام", "last_name": "شریفی", "branch": 1, "rate": 0.20, "peak": 9},
+    {"email": "athlete1@gymapp.ir", "first_name": "رضا", "last_name": "تهرانی", "national_id": "0066666661", "branch": 0, "rate": 0.55, "peak": 18},
+    {"email": "athlete2@gymapp.ir", "first_name": "مریم", "last_name": "نوری", "national_id": "0077777778", "branch": 0, "rate": 0.45, "peak": 8},
+    {"email": "athlete3@gymapp.ir", "first_name": "امیر", "last_name": "صادقی", "national_id": "0088888886", "branch": 0, "rate": 0.35, "peak": 19},
+    {"email": "athlete4@gymapp.ir", "first_name": "زهرا", "last_name": "موسوی", "national_id": "0099999994", "branch": 0, "rate": 0.30, "peak": 17},
+    {"email": "athlete5@gymapp.ir", "first_name": "حسین", "last_name": "کاظمی", "national_id": "0012345679", "branch": 0, "rate": 0.50, "peak": 7},
+    {"email": "athlete6@gymapp.ir", "first_name": "نیلوفر", "last_name": "بهرامی", "national_id": "1245678906", "branch": 0, "rate": 0.25, "peak": 20},
+    {"email": "athlete7@gymapp.ir", "first_name": "سینا", "last_name": "یزدانی", "national_id": "2233445562", "branch": 1, "rate": 0.40, "peak": 18},
+    {"email": "athlete8@gymapp.ir", "first_name": "الهام", "last_name": "شریفی", "national_id": "3344556673", "branch": 1, "rate": 0.20, "peak": 9},
 ]
 
 PLANS = [
@@ -273,6 +275,7 @@ def _seed(db: Session) -> None:
         first_name="مدیر",
         last_name="سیستم",
         phone="09121111111",
+        national_id="0011111119",
         role="admin",
         status="active",
         branch_id=branches[0].id,
@@ -286,6 +289,7 @@ def _seed(db: Session) -> None:
         first_name="نگار",
         last_name="رضایی",
         phone="09125555555",
+        national_id="0022222227",
         role="receptionist",
         status="active",
         branch_id=branches[0].id,
@@ -300,6 +304,7 @@ def _seed(db: Session) -> None:
             first_name=c["first_name"],
             last_name=c["last_name"],
             phone=c["phone"],
+            national_id=c["national_id"],
             role="coach",
             status="active",
             branch_id=branches[c["branch"]].id,
@@ -318,6 +323,7 @@ def _seed(db: Session) -> None:
             first_name=a["first_name"],
             last_name=a["last_name"],
             phone=f"0912000{idx:04d}",
+            national_id=a["national_id"],
             role="athlete",
             status="active",
             branch_id=branches[a["branch"]].id,

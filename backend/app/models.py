@@ -32,6 +32,10 @@ class User(Base):
     first_name = Column(String, nullable=False)
     last_name = Column(String, nullable=False)
     phone = Column(String, default="", index=True)
+    # Iranian national code: 10 digits, checksum-validated on write. Unique when
+    # set (SQLite/Postgres both allow repeated NULLs) because it doubles as a
+    # login identifier alongside email and phone.
+    national_id = Column(String, nullable=True, unique=True, index=True)
     role = Column(String, default="athlete")
     status = Column(String, default="active")
     avatar_url = Column(String, nullable=True)

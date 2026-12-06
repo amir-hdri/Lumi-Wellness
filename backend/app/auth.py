@@ -16,6 +16,14 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.models import User
+# Re-exported: the routers and schemas import these from here.
+from app.normalization import (
+    NATIONAL_ID_INVALID_MESSAGE,
+    NATIONAL_ID_LENGTH,
+    is_valid_national_id,
+    normalize_digits,
+    normalize_national_id,
+)
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 security = HTTPBearer()
@@ -25,19 +33,6 @@ PASSWORD_RESET_TTL_MINUTES = 30
 
 # Simple in-memory rate limiter for login (per-IP)
 _rate_limit_store: dict[str, list[float]] = defaultdict(list)
-
-
-def normalize_digits(s: str) -> str:
-    """Convert Persian and Arabic digits to standard ASCII digits (0-9)."""
-    if not s:
-        return ""
-    persian_digits = "۰۱۲۳۴۵۶۷۸۹"
-    arabic_digits = "٠١٢٣٤٥٦٧٨٩"
-    trans = str.maketrans({
-        **{c: str(i) for i, c in enumerate(persian_digits)},
-        **{c: str(i) for i, c in enumerate(arabic_digits)},
-    })
-    return s.translate(trans)
 
 
 def normalize_phone(raw: str) -> str:

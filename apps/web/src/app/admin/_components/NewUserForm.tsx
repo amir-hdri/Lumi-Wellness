@@ -74,6 +74,7 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
       lastName: "",
       email: "",
       phone: "",
+      nationalId: "",
       password: "",
       branchId: "",
       ...membershipDraftDefaults(),
@@ -116,6 +117,8 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
         lastName: data.lastName,
         email: data.email,
         phone: data.phone,
+        // Omitted when blank so the request carries only what was entered.
+        ...(data.nationalId ? { nationalId: data.nationalId } : {}),
         password: data.password,
         role,
         branchId: data.branchId || undefined,
@@ -226,6 +229,18 @@ export function NewUserForm({ role, listHref, submitLabel, noun, afterCreateHref
             {...register("phone")}
           />
         </div>
+        <Input
+          id="new-national-id"
+          label="کد ملی"
+          dir="ltr"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="0012345679"
+          maxLength={10}
+          hint="اختیاری — با همین کد می‌تواند وارد شود"
+          error={errors.nationalId?.message}
+          {...register("nationalId")}
+        />
         <Input
           id="new-password"
           label="رمز عبور"

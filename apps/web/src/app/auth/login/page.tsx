@@ -94,7 +94,7 @@ function SignInContent() {
           press, demo pick) instead. */}
       <div>
         <label htmlFor="email" className="mb-2 block text-xs font-medium text-muted-foreground">
-          شماره موبایل، نام کاربری یا ایمیل
+          شماره موبایل، کد ملی، نام کاربری یا ایمیل
         </label>
         <div className="relative">
           <input
@@ -104,13 +104,13 @@ function SignInContent() {
             autoCapitalize="none"
             spellCheck={false}
             dir="auto"
-            placeholder="شماره موبایل، نام کاربری یا ایمیل"
+            placeholder="شماره موبایل، کد ملی، نام کاربری یا ایمیل"
             disabled={isSubmitting}
             aria-invalid={errors.email ? "true" : "false"}
             aria-describedby={errors.email ? "email-error" : undefined}
             className="h-12 w-full rounded-xl border border-border bg-card pr-4 pl-11 text-sm text-foreground placeholder:text-muted-foreground transition-[color,background-color,border-color,opacity,transform] duration-200 focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
             {...register("email", {
-              required: "شماره موبایل، نام کاربری یا ایمیل ضروری است",
+              required: "شماره موبایل، کد ملی، نام کاربری یا ایمیل ضروری است",
             })}
           />
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">

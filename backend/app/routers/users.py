@@ -64,6 +64,9 @@ def list_users(
             User.first_name.ilike(f"%{search}%")
             | User.last_name.ilike(f"%{search}%")
             | User.email.ilike(f"%{search}%")
+            # The front desk looks members up by national code as often as by
+            # name; the column is indexed, so an exact-prefix match is cheap.
+            | User.national_id.ilike(f"%{search}%")
         )
     total = query.count()
     users = query.offset((page - 1) * page_size).limit(page_size).all()
@@ -126,6 +129,17 @@ def update_user(
     # Stored addresses stay lowercase so login can use the unique index.
     if update_data.get("email"):
         update_data["email"] = update_data["email"].strip().lower()
+    if "national_id" in update_data:
+        # Identity is staff-verified, exactly like email: a member cannot
+        # re-key their own national code, employees can correct it.
+        if current_user.role not in {"admin", "receptionist"}:
+            update_data.pop("national_id")
+        elif update_data["national_id"] and (
+            db.query(User)
+            .filter(User.national_id == update_data["national_id"], User.id != user_id)
+            .first()
+        ):
+            return error_response("National ID already registered", 409)
     if req.branch_id is not None and not db.query(Branch).filter(Branch.id == req.branch_id).first():
         return error_response("Branch not found", 404)
     # Privilege-adjacent fields are staff-only even on self-updates, with one
@@ -223,6 +237,8 @@ def create_user(
     existing = db.query(User).filter(func.lower(User.email) == normalized_email.lower()).first()
     if existing:
         return error_response("Email already registered", 409)
+    if req.national_id and db.query(User).filter(User.national_id == req.national_id).first():
+        return error_response("National ID already registered", 409)
     allowed_roles = {"athlete", "coach", "admin", "receptionist"}
     if req.role not in allowed_roles:
         return error_response(f"Invalid role. Allowed: {', '.join(sorted(allowed_roles))}", 400)
@@ -249,6 +265,7 @@ def create_user(
         first_name=req.first_name,
         last_name=req.last_name,
         phone=req.phone or "",
+        national_id=req.national_id,
         role=req.role,
         status=req.status,
         branch_id=branch_id,

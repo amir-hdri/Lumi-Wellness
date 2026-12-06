@@ -16,7 +16,9 @@ from app.auth import (
     get_current_user,
     hash_password,
     hash_reset_token,
+    is_valid_national_id,
     normalize_digits,
+    normalize_national_id,
     normalize_phone,
     record_rate_limit_attempt,
     session_stamp,
@@ -61,30 +63,70 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
     raw_ident = req.email.strip()
     ident = normalize_digits(raw_ident).lower()
 
-    user = None
+    def password_matches(candidate: User) -> bool:
+        """Plain password, else the same value with Persian digits folded."""
+        if verify_password(req.password, candidate.password_hash):
+            return True
+        norm_pw = normalize_digits(req.password)
+        return norm_pw != req.password and verify_password(norm_pw, candidate.password_hash)
+
+    user: User | None = None
+    tried: set[str] = set()
+
+    def match_password(candidates) -> bool:
+        """Accept the first candidate whose password verifies for this attempt.
+
+        A 10-digit national code and a 10-digit mobile number are the same
+        string, so one identifier can legitimately resolve to more than one
+        account. Deciding by password (rather than by lookup precedence) keeps
+        the owner able to sign in whichever identifier they typed.
+        """
+        nonlocal user
+        for candidate in candidates:
+            if candidate is None or candidate.id in tried:
+                continue
+            tried.add(candidate.id)
+            if password_matches(candidate):
+                user = candidate
+                return True
+        return False
 
     # 1. Exact email match. Stored addresses are normalized to lowercase on
     # write, so the plain equality can use the unique index; the func.lower()
     # arm keeps rows created before that normalization reachable.
+    email_match = None
     if "@" in ident:
-        user = (
+        email_match = (
             db.query(User)
             .filter((User.email == ident) | (func.lower(User.email) == ident))
             .first()
         )
 
-    # 2. Phone number match (Iranian standard format normalization)
-    if not user:
+    # 2. National ID (Iranian 10-digit code). Numerals are folded first, so a
+    # code typed on a Persian keyboard — with or without dashes — still matches,
+    # and the checksum rejects typos before they reach the database.
+    national_id = normalize_national_id(raw_ident)
+    national_match = (
+        db.query(User).filter(User.national_id == national_id).first()
+        if is_valid_national_id(national_id)
+        else None
+    )
+
+    matched = match_password([email_match, national_match])
+
+    # 3. Phone number match (Iranian standard format normalization)
+    if not matched:
+        phone_match = None
         phone_norm = normalize_phone(raw_ident)
         if len(phone_norm) >= 10:
-            candidates = {
+            phone_forms = {
                 phone_norm,
                 phone_norm[1:] if phone_norm.startswith("0") else phone_norm,
                 f"+98{phone_norm[1:]}" if phone_norm.startswith("0") else f"+98{phone_norm}",
                 f"0098{phone_norm[1:]}" if phone_norm.startswith("0") else f"0098{phone_norm}",
             }
-            user = db.query(User).filter(User.phone.in_(candidates)).first()
-            if not user:
+            phone_match = db.query(User).filter(User.phone.in_(phone_forms)).first()
+            if not phone_match:
                 # Stored numbers are free-form (spaces, prefixes, Persian
                 # digits), so normalize the tail in Python — but never over the
                 # whole table: the LIKE narrows the scan to the last 9 digits,
@@ -97,12 +139,13 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
                     .all()
                 ):
                     if normalize_phone(u.phone) == phone_norm:
-                        user = u
+                        phone_match = u
                         break
+        matched = match_password([phone_match])
 
-    # 3. Username / Email prefix match (e.g. "sarinakhodaveisi" or "mahshid-amiri")
-    if not user:
-        user = (
+    # 4. Username / Email prefix match (e.g. "sarinakhodaveisi" or "mahshid-amiri")
+    if not matched:
+        username_match = (
             db.query(User)
             .filter(
                 (func.lower(User.email) == ident)
@@ -111,18 +154,9 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
             )
             .first()
         )
+        matched = match_password([username_match])
 
-    # Password check with fallback to Persian keyboard digits normalization
-    valid_password = False
-    if user:
-        if verify_password(req.password, user.password_hash):
-            valid_password = True
-        else:
-            norm_pw = normalize_digits(req.password)
-            if norm_pw != req.password and verify_password(norm_pw, user.password_hash):
-                valid_password = True
-
-    if not user or not valid_password:
+    if not matched or user is None:
         record_rate_limit_attempt(client_ip)
         return error_response("Invalid email or password", 401)
 
@@ -166,6 +200,15 @@ def register(req: RegisterRequest, request: Request, db: Session = Depends(get_d
         record_rate_limit_attempt(register_id)
         return error_response("Email already registered", 400)
 
+    # A national ID is a login identifier, so it has to be unique. Stored
+    # normalized by the schema (digits only, checksum verified).
+    national_id = req.national_id
+    if national_id:
+        taken = db.query(User).filter(User.national_id == national_id).first()
+        if taken:
+            record_rate_limit_attempt(register_id)
+            return error_response("National ID already registered", 400)
+
     # Self-registration is always athlete — role is not accepted from client
     # to prevent privilege escalation. Admins use POST /users with AdminUserCreate.
     # An optional branch pick is honoured only when the branch exists; an
@@ -182,6 +225,7 @@ def register(req: RegisterRequest, request: Request, db: Session = Depends(get_d
         first_name=req.first_name,
         last_name=req.last_name,
         phone=req.phone,
+        national_id=national_id,
         role="athlete",
         branch_id=branch_id,
     )

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { UserRole } from "@/lib/types";
+import { validateIranianNationalCode } from "@/lib/utils";
 
 /**
  * True when a parsed `auth_user` entry has the shape a consumer can rely on.
@@ -72,6 +73,27 @@ export const passwordField = z
   .min(PASSWORD_MIN_LENGTH, PASSWORD_LENGTH_MESSAGE)
   .refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), PASSWORD_PATTERN_MESSAGE);
 
+export const NATIONAL_ID_MESSAGE = "کد ملی باید ۱۰ رقم و معتبر باشد (مثلاً ۰۰۱۲۳۴۵۶۷۹)";
+
+/**
+ * The Iranian national code field — same mod-11 checksum the server enforces
+ * (`app.auth.is_valid_national_id`), so a typo is caught inline instead of by a
+ * 422 on submit.
+ *
+ * Self-registration requires it (it is a login identifier); staff intake and
+ * the edit sheet allow it to stay blank, because a member may arrive without
+ * their card.
+ */
+export function nationalIdField(required = true) {
+  const base = z.string().trim();
+  return required
+    ? base.min(1, "کد ملی را وارد کنید").refine(validateIranianNationalCode, NATIONAL_ID_MESSAGE)
+    : base.refine(
+        (value) => value === "" || validateIranianNationalCode(value),
+        NATIONAL_ID_MESSAGE
+      );
+}
+
 interface HttpErrorShape {
   response?: { status?: number; data?: { error?: string; message?: string } };
 }
@@ -101,6 +123,9 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     if (fromEnvelope && /[؀-ۿ]/.test(fromEnvelope)) return fromEnvelope;
     if (fromEnvelope && /email already registered/i.test(fromEnvelope)) {
       return "این ایمیل قبلاً ثبت شده است";
+    }
+    if (fromEnvelope && /national id already registered/i.test(fromEnvelope)) {
+      return "این کد ملی قبلاً ثبت شده است";
     }
     // Never fall through to Axios's raw "Request failed with status code XXX".
     if (response !== undefined) return fallback;
