@@ -84,8 +84,18 @@ export const Q = {
   program: (id: string) => ["program", id] as const,
   goals: (athleteId?: string) => ["goals", athleteId || "all"] as const,
   goal: (id: string) => ["goal", id] as const,
-  checkIns: (userId?: string) => ["checkins", userId || "all"] as const,
+  checkIns: (userId?: string, openOnly?: boolean) =>
+    ["checkins", userId || "all", openOnly ? "open" : "all"] as const,
+  /** The caller's own rotating check-in code. */
+  memberQrCode: ["checkins", "qr-code"] as const,
   payments: (userId?: string) => ["payments", userId || "all"] as const,
+  /** Dashboard slice: the newest N payments, one small page. */
+  recentPayments: (limit: number) => ["payments", "recent", limit] as const,
+  /** One server page of the ledger (filters are part of the key). */
+  paymentsPage: (params: { page: number; pageSize: number; status?: string; method?: string }) =>
+    ["payments", "page", params.page, params.pageSize, params.status || "all", params.method || "all"] as const,
+  /** Ledger totals, aggregated server-side. */
+  paymentsSummary: ["payments", "summary"] as const,
   payment: (id: string) => ["payment", id] as const,
   notifications: (userId: string) => ["notifications", userId] as const,
   profile: ["profile"] as const,

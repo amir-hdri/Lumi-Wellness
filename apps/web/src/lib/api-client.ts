@@ -20,7 +20,6 @@ import type {
   DashboardStats,
   AthleteDashboardData,
   CoachDashboardData,
-  AuthTokens,
   Conversation,
   ChatMessage,
   AttendanceTrendPoint,
@@ -33,124 +32,40 @@ import type {
 
 export interface AuthPayload {
   user: User;
-  tokens: AuthTokens;
 }
-
-const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const API_BASE_URL = RAW_API_URL.replace(/\/$/, "");
 
 export class ApiClient {
   private client: AxiosInstance;
-  private isRefreshing = false;
-  private failedQueue: Array<{
-    resolve: (token: string) => void;
-    reject: (error: unknown) => void;
-  }> = [];
+  private refreshInFlight: Promise<unknown> | null = null;
 
   constructor() {
-    this.client = axios.create({
-      baseURL: `${API_BASE_URL}/api/v1`,
-      headers: {
-        "Content-Type": "application/json",
-      },
-      timeout: 30000,
-    });
-
-    this.setupInterceptors();
-  }
-
-  private setupInterceptors() {
-    this.client.interceptors.request.use(
-      (config: InternalAxiosRequestConfig) => {
-        if (typeof window !== "undefined") {
-          // Short sessions ("remember me" off) live in sessionStorage.
-          const tokens =
-            localStorage.getItem("auth_tokens") ?? sessionStorage.getItem("auth_tokens");
-          if (tokens) {
-            try {
-              const { accessToken } = JSON.parse(tokens);
-              if (accessToken) {
-                config.headers.Authorization = `Bearer ${accessToken}`;
-              }
-            } catch {
-              // invalid token
-            }
-          }
+    this.client = axios.create({ baseURL: "/api/v1", headers: { "Content-Type": "application/json" }, timeout: 30000 });
+    this.client.interceptors.response.use((response) => response, async (error: AxiosError) => {
+      const request = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+      const publicAuth = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/reset-password", "/auth/forgot-password", "/auth/logout"];
+      if (error.response?.status !== 401 || !request || request._retry || publicAuth.includes(request.url ?? "")) throw error;
+      request._retry = true;
+      try {
+        this.refreshInFlight ??= this.client.post("/auth/refresh", {}).finally(() => { this.refreshInFlight = null; });
+        await this.refreshInFlight;
+      } catch (refreshError) {
+        const status = (refreshError as AxiosError).response?.status;
+        if (typeof window !== "undefined" && [401, 403].includes(status ?? 0) && !window.location.pathname.startsWith("/auth/")) {
+          try { window.localStorage.removeItem("auth_user"); window.sessionStorage.removeItem("auth_user"); } catch { /* storage is optional */ }
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          if (!this.redirecting) { this.redirecting = true; window.location.href = "/auth/login"; }
         }
-        return config;
-      },
-      (error) => Promise.reject(error)
-    );
-
-    this.client.interceptors.response.use(
-      (response) => response,
-      async (error: AxiosError) => {
-        const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-
-        // Unauthenticated-by-design routes must never trigger a refresh:
-        // forgot-password is called with no tokens at all, and logout has
-        // already wiped them — refreshing there only manufactures a failure.
-        const isAuthRequest = originalRequest?.url?.startsWith("/auth/") &&
-          ["/auth/login", "/auth/register", "/auth/refresh", "/auth/reset-password", "/auth/forgot-password", "/auth/logout"].includes(originalRequest.url);
-        if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthRequest) {
-          if (this.isRefreshing) {
-            originalRequest._retry = true;
-            return new Promise((resolve, reject) => {
-              this.failedQueue.push({ resolve, reject });
-            })
-              .then((token) => {
-                originalRequest.headers.Authorization = `Bearer ${token}`;
-                return this.client(originalRequest);
-              })
-              .catch((err) => Promise.reject(err));
-          }
-
-          originalRequest._retry = true;
-          this.isRefreshing = true;
-
-          try {
-            // Tokens may live in either store ("remember me" decides).
-            const inLocal = localStorage.getItem("auth_tokens");
-            const tokens = inLocal ?? (typeof window !== "undefined" ? sessionStorage.getItem("auth_tokens") : null);
-            if (tokens) {
-              const { refreshToken } = JSON.parse(tokens);
-              const response = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh`, { refreshToken });
-
-              if (response.data.success && response.data.data) {
-                const newTokens = response.data.data;
-                (inLocal ? localStorage : sessionStorage).setItem("auth_tokens", JSON.stringify(newTokens));
-
-                this.failedQueue.forEach(({ resolve }) => resolve(newTokens.accessToken));
-                this.failedQueue = [];
-
-                originalRequest.headers.Authorization = `Bearer ${newTokens.accessToken}`;
-                return this.client(originalRequest);
-              }
-            }
-            throw error;
-          } catch (refreshError) {
-            this.failedQueue.forEach(({ reject }) => reject(refreshError));
-            this.failedQueue = [];
-            if (typeof window !== "undefined") {
-              for (const store of [localStorage, sessionStorage]) {
-                store.removeItem("auth_tokens");
-                store.removeItem("auth_user");
-              }
-              // This interceptor is outside React; a full reload clears every
-              // cached private query as well as navigating to sign-in.
-              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-              window.location.href = "/auth/login";
-            }
-            return Promise.reject(refreshError);
-          } finally {
-            this.isRefreshing = false;
-          }
-        }
-
-        return Promise.reject(error);
+        throw refreshError;
       }
-    );
+      return this.client(request);
+    });
+    this.client.interceptors.request.use((request) => {
+      if (!["get", "head"].includes(request.method ?? "")) request.headers.set("X-Lumi-Browser", "1");
+      return request;
+    });
   }
+
+  private redirecting = false;
 
   async getReadiness(): Promise<ApiResponse<{ day: string; state: string | null }>> {
     return (await this.client.get<ApiResponse<{ day: string; state: string | null }>>("/readiness")).data;
@@ -191,19 +106,12 @@ export class ApiClient {
 
   // ---- Auth ----
   async login(credentials: { email: string; password: string; rememberMe?: boolean }): Promise<ApiResponse<AuthPayload>> {
-    // rememberMe is client-only; the backend accepts email+password only.
-    const { email, password } = credentials;
-    const res = await this.client.post<ApiResponse<AuthPayload>>("/auth/login", { email, password });
+    const res = await this.client.post<ApiResponse<AuthPayload>>("/auth/login", credentials);
     return res.data;
   }
 
   async register(data: { email: string; password: string; firstName: string; lastName: string; phone: string; nationalId?: string; branchId?: string }): Promise<ApiResponse<AuthPayload>> {
     const res = await this.client.post<ApiResponse<AuthPayload>>("/auth/register", data);
-    return res.data;
-  }
-
-  async refreshToken(refreshToken: string): Promise<ApiResponse<AuthTokens>> {
-    const res = await this.client.post<ApiResponse<AuthTokens>>("/auth/refresh", { refreshToken });
     return res.data;
   }
 
@@ -216,9 +124,9 @@ export class ApiClient {
    * out only cleared this browser and a stolen refresh token stayed usable for
    * its full 7 days.
    */
-  async logout(refreshToken?: string): Promise<ApiResponse> {
-    const res = await this.client.post<ApiResponse>("/auth/logout", refreshToken ? { refreshToken } : {});
-    return res.data;
+  async logout(): Promise<ApiResponse> {
+    await this.refreshInFlight?.catch(() => {});
+    return (await this.client.post<ApiResponse>("/auth/logout", {})).data;
   }
 
   async getProfile(): Promise<ApiResponse<User>> {
@@ -573,8 +481,38 @@ export class ApiClient {
     return res.data;
   }
 
-  async qrCheckIn(data: { code: string }): Promise<ApiResponse<CheckIn>> {
-    const res = await this.client.post<ApiResponse<CheckIn>>("/check-ins/qr/check-in", data);
+  /**
+   * A scanned member code. The desk trusts the camera, so the server verifies
+   * the short-lived signature; a typed identifier goes through `deskCheckIn`.
+   */
+  async qrCheckIn(code: string): Promise<ApiResponse<CheckIn>> {
+    const res = await this.client.post<ApiResponse<CheckIn>>("/check-ins/qr/check-in", { code });
+    return res.data;
+  }
+
+  /**
+   * A typed desk identifier — national code, phone, email or member id.
+   *
+   * A separate route from `qrCheckIn` because the front desk types these by
+   * hand when the member's phone is dead; the server resolves the identifier
+   * and never accepts a signed code here.
+   */
+  async deskCheckIn(code: string): Promise<ApiResponse<CheckIn>> {
+    const res = await this.client.post<ApiResponse<CheckIn>>("/check-ins/desk/check-in", { code });
+    return res.data;
+  }
+
+  async lookupDeskMember(code: string): Promise<ApiResponse<Pick<User, "id" | "firstName" | "lastName">>> {
+    return (await this.client.post<ApiResponse<Pick<User, "id" | "firstName" | "lastName">>>("/check-ins/desk/lookup", { code })).data;
+  }
+
+  /**
+   * The caller's own rotating check-in code.
+   *
+   * Short-lived and signed. The desk handles manual identity lookup separately.
+   */
+  async getMemberQrCode(): Promise<ApiResponse<{ code: string; expiresAt: string }>> {
+    const res = await this.client.get<ApiResponse<{ code: string; expiresAt: string }>>("/check-ins/qr/code");
     return res.data;
   }
 
@@ -597,6 +535,18 @@ export class ApiClient {
 
   async getPayment(id: string): Promise<ApiResponse<Payment>> {
     const res = await this.client.get<ApiResponse<Payment>>(`/payments/${id}`);
+    return res.data;
+  }
+
+  /**
+   * Ledger totals aggregated in SQL — completed, pending, all, and the count.
+   *
+   * The directory's headline numbers used to be summed in the browser from
+   * every payment the client had downloaded; this is one request whatever the
+   * table size.
+   */
+  async getPaymentsSummary(): Promise<ApiResponse<{ completedTotal: number; pendingTotal: number; totalAmount: number; count: number }>> {
+    const res = await this.client.get<ApiResponse<{ completedTotal: number; pendingTotal: number; totalAmount: number; count: number }>>("/payments/summary");
     return res.data;
   }
 

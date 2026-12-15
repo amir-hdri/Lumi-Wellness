@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { headers } from "next/headers";
 import "./globals.css";
 import { Providers } from "./providers";
 import { PwaRegister } from "@/components/PwaRegister";
@@ -102,16 +103,17 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning className={`${estedad.variable} ${estedadLatin.variable} ${vazirmatn.variable} ${bodoni.variable} ${montserrat.variable}`}>
       <body className="min-h-screen bg-background font-sans antialiased">
         <a href="#main" className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:z-[100] focus-visible:start-4 focus-visible:top-4 focus-visible:rounded-xl focus-visible:bg-primary-solid focus-visible:px-4 focus-visible:py-3 focus-visible:text-primary-foreground">پرش به محتوا</a>
-        <Providers>{children}</Providers>
+        <Providers nonce={nonce}>{children}</Providers>
         <PwaRegister />
       </body>
     </html>

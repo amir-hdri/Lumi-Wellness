@@ -84,7 +84,7 @@ describe("real API pagination", () => {
 });
 
 describe("logout revocation", () => {
-  it("posts the refresh token so the server can revoke the session", async () => {
+  it("uses the same-origin cookie bridge without sending a credential in the browser body", async () => {
     const adapter = vi.fn<AxiosAdapter>(async (config) => ({
       data: { success: true, message: "Logged out successfully" },
       status: 200,
@@ -94,13 +94,15 @@ describe("logout revocation", () => {
     }));
     axios.defaults.adapter = adapter;
 
-    await new ApiClient().logout("refresh-abc");
+    await new ApiClient().logout();
 
     const [config] = adapter.mock.calls[0];
     const body =
       typeof config.data === "string" ? JSON.parse(config.data) : config.data;
     expect(config.url).toBe("/auth/logout");
-    expect(body).toEqual({ refreshToken: "refresh-abc" });
+    expect(config.baseURL).toBe("/api/v1");
+    expect(config.headers.get("X-Lumi-Browser")).toBe("1");
+    expect(body).toEqual({});
   });
 });
 

@@ -1,5 +1,5 @@
 /* Lumi Wellness service worker — offline shell, network-first navigation */
-const VERSION = "v4";
+const VERSION = "v5";
 const CACHE = `lumi-shell-${VERSION}`;
 const OFFLINE_URL = "/offline";
 const PRECACHE = [

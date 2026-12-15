@@ -8,16 +8,6 @@ const __dirname = dirname(__filename);
 
 assertDeployEnv();
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
-function apiOrigin() {
-  try {
-    return new URL(API_URL).origin;
-  } catch {
-    return null;
-  }
-}
-
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -25,22 +15,6 @@ const SECURITY_HEADERS = [
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
-
-// The API origin is listed explicitly instead of allowing every host, so a
-// compromised third-party script cannot exfiltrate the session token.
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  `connect-src 'self'${apiOrigin() ? ` ${apiOrigin()}` : ""}`,
-  "worker-src 'self' blob:",
-].join("; ");
 
 // The service worker script itself must never be cached, or a new release
 // would keep serving the old worker until the browser's own heuristics expire.
@@ -86,14 +60,7 @@ const nextConfig = {
     return [
       {
         source: "/:path*",
-        headers: [
-          ...SECURITY_HEADERS,
-          // The dev server needs `unsafe-eval` for its fast-refresh runtime, so
-          // the policy only ships with production builds.
-          ...(process.env.NODE_ENV === "production"
-            ? [{ key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY }]
-            : []),
-        ],
+        headers: SECURITY_HEADERS,
       },
       ...STATIC_ASSET_CACHE.map(({ source, value }) => ({
         source,

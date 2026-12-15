@@ -45,7 +45,7 @@ function ThemedToaster() {
   );
 }
 
-export function Providers({ children }: Readonly<{ children: ReactNode }>) {
+export function Providers({ children, nonce }: Readonly<{ children: ReactNode; nonce?: string }>) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -61,7 +61,7 @@ export function Providers({ children }: Readonly<{ children: ReactNode }>) {
   );
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange nonce={nonce}>
       {/* Reduced-motion users get no transform/layout animation from any
           framer-motion component (WCAG 2.3.3); CSS is covered by globals.css. */}
       <MotionConfig reducedMotion="user">
