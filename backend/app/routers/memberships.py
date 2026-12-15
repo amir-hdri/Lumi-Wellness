@@ -66,7 +66,7 @@ def list_memberships(
     if status:
         query = query.filter(Membership.status == status)
     total = query.count()
-    memberships = query.offset((page - 1) * page_size).limit(page_size).all()
+    memberships = query.order_by(Membership.end_date.desc(), Membership.id).offset((page - 1) * page_size).limit(page_size).all()
     data = []
     for m in memberships:
         data.append(MembershipResponse.model_validate(m).model_dump(by_alias=True))

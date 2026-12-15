@@ -10,6 +10,7 @@ keeps this portable (the app runs on SQLite — no window functions, no
 from datetime import date, datetime, time, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import distinct, func
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_roles
@@ -87,28 +88,37 @@ def attendance_trend(
     day_list = _day_buckets(days)
     start, end = _day_window(day_list)
 
+    # Aggregated in SQL: a year-long window used to pull every check-in row into
+    # Python just to count them per day. `func.date()` renders `date(...)` on
+    # SQLite and `CAST(... AS DATE)` elsewhere, so this stays portable, and an
+    # empty day simply has no row — the dense series is still built below.
     rows = (
-        db.query(CheckIn.check_in_time, CheckIn.user_id)
+        db.query(
+            func.date(CheckIn.check_in_time),
+            func.count(CheckIn.id),
+            func.count(distinct(CheckIn.user_id)),
+        )
         .filter(CheckIn.check_in_time >= start, CheckIn.check_in_time < end)
+        .group_by(func.date(CheckIn.check_in_time))
         .all()
     )
 
     counts: dict[date, int] = {d: 0 for d in day_list}
-    members: dict[date, set] = {d: set() for d in day_list}
-    for check_in_time, user_id in rows:
-        if check_in_time is None:
+    member_counts: dict[date, int] = {d: 0 for d in day_list}
+    for bucket, check_ins, unique_members in rows:
+        if bucket is None:
             continue
-        bucket = check_in_time.date()
-        if bucket in counts:
-            counts[bucket] += 1
-            members[bucket].add(user_id)
+        key = date.fromisoformat(bucket) if isinstance(bucket, str) else bucket
+        if key in counts:
+            counts[key] += int(check_ins or 0)
+            member_counts[key] += int(unique_members or 0)
 
     return success_response(
         data=[
             AttendanceTrendPoint(
                 date=d.isoformat(),
                 check_ins=counts[d],
-                unique_members=len(members[d]),
+                unique_members=member_counts[d],
             ).model_dump(by_alias=True)
             for d in day_list
         ]

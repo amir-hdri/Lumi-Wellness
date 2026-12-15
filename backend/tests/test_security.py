@@ -197,10 +197,18 @@ def test_register_duplicate_email_indistinguishable(client, ids):
     assert "data" not in r_new.json()
 
 
-@pytest.mark.xfail(reason="origin returns 403 for missing credentials; our HTTPBearer contract returns 401 (WWW-Authenticate) and frontend treats 401 as sign-in-required", strict=False)
 def test_unauthenticated_requests_rejected(client):
-    assert client.get("/api/v1/users").status_code == 403
-    assert client.get("/api/v1/auth/profile").status_code == 403
+    """A missing header is 401 with a challenge — not 403.
+
+    `HTTPBearer()` answered 403 when the header was absent, which tells the
+    client "stay signed in, this is forbidden" and sent its refresh
+    interceptor down the wrong branch. `auto_error=False` lets the dependency
+    raise 401, which is what the frontend reads as "sign in again".
+    """
+    for path in ("/api/v1/users", "/api/v1/auth/profile"):
+        response = client.get(path)
+        assert response.status_code == 401, f"{path}: {response.text}"
+        assert response.headers.get("www-authenticate") == "Bearer"
 
 
 # ------------------------------------------------------- rate limiting

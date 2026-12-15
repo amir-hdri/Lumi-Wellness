@@ -26,13 +26,19 @@ from app.normalization import (
 )
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-security = HTTPBearer()
+# `auto_error=False` so a missing Authorization header becomes our own 401
+# (below) instead of Starlette's 403 — a 403 tells the client "stay signed in",
+# which is the wrong branch for its refresh interceptor.
+security = HTTPBearer(auto_error=False)
 
 # Password reset grants live for 30 minutes and are single use.
 PASSWORD_RESET_TTL_MINUTES = 30
 
-# Simple in-memory rate limiter for login (per-IP)
+# Simple in-memory rate limiter for login (per-IP and per-account)
 _rate_limit_store: dict[str, list[float]] = defaultdict(list)
+_rate_limit_last_sweep: float = 0.0
+# Below this many buckets the sweep is skipped: it costs more than it saves.
+_RATE_LIMIT_SWEEP_FLOOR = 512
 
 
 def normalize_phone(raw: str) -> str:
@@ -105,9 +111,15 @@ def decode_token(token: str) -> dict:
 
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: Session = Depends(get_db),
 ) -> User:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     payload = decode_token(credentials.credentials)
     if payload.get("type") != "access":
         raise HTTPException(
@@ -154,21 +166,46 @@ def require_roles(*roles: str):
     return dependency
 
 
-def check_login_rate_limit(identifier: str) -> None:
-    """Raises 429 if identifier has exceeded LOGIN_RATE_LIMIT per minute.
+def check_login_rate_limit(identifier: str, limit: int | None = None) -> None:
+    """Raises 429 if identifier has exceeded its per-minute ceiling.
+
     Quota is consumed by callers via record_rate_limit_attempt on failure only,
-    so successful logins never burn the bucket."""
+    so successful logins never burn the bucket. `limit` defaults to the per-IP
+    setting; the login handler passes the smaller per-account ceiling for the
+    identifier the caller typed.
+    """
     now = time.time()
     window = 60.0
+    _sweep_rate_limit_store(now, window)
     # prune
     _rate_limit_store[identifier] = [t for t in _rate_limit_store[identifier] if now - t < window]
-    if len(_rate_limit_store[identifier]) >= settings.LOGIN_RATE_LIMIT:
+    ceiling = settings.LOGIN_RATE_LIMIT if limit is None else limit
+    if len(_rate_limit_store[identifier]) >= ceiling:
         raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
 
 
 def record_rate_limit_attempt(identifier: str) -> None:
     """Charges one failed attempt against `identifier`. Call after the failure."""
     _rate_limit_store[identifier].append(time.time())
+
+
+def _sweep_rate_limit_store(now: float, window: float) -> None:
+    """Drop buckets whose last failure has aged out.
+
+    Without this the store only ever pruned the identifier being checked, so a
+    stream of distinct IPs (or distinct typed identifiers) grew the dict for the
+    process's whole lifetime. The sweep is amortised: it runs at most once per
+    window, and only walks the store when it has grown past a floor, so normal
+    traffic never pays for it.
+    """
+    global _rate_limit_last_sweep
+    if now - _rate_limit_last_sweep < window:
+        return
+    _rate_limit_last_sweep = now
+    if len(_rate_limit_store) <= _RATE_LIMIT_SWEEP_FLOOR:
+        return
+    for key in [k for k, stamps in _rate_limit_store.items() if not stamps or now - stamps[-1] >= window]:
+        _rate_limit_store.pop(key, None)
 
 
 def get_client_ip(request) -> str:
@@ -183,3 +220,52 @@ def get_client_ip(request) -> str:
         if xff:
             return xff.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
+
+
+# --- Member QR codes -------------------------------------------------------
+#
+# The member's QR used to *be* their user id: a static value, so a screenshot
+# of someone else's code checked them in from anywhere, and the code could be
+# replayed forever. The code is now a short-lived HMAC over (user id, expiry),
+# rotated by the client every couple of minutes. Staff still type identifiers
+# by hand at the desk, which the endpoint resolves separately.
+
+QR_CODE_TTL_SECONDS = 120
+
+
+def create_member_qr(user_id: str, ttl_seconds: int = QR_CODE_TTL_SECONDS) -> tuple[str, datetime]:
+    """Signed member code plus its (naive UTC) expiry."""
+    expires = _utcnow_naive() + timedelta(seconds=ttl_seconds)
+    stamp = int(expires.replace(tzinfo=timezone.utc).timestamp())
+    signature = hmac.new(
+        settings.SECRET_KEY.encode(), f"qr|{user_id}|{stamp}".encode(), hashlib.sha256
+    ).hexdigest()[:32]
+    return f"lumi:{user_id}:{stamp}:{signature}", expires
+
+
+def resolve_member_qr(code: str) -> Optional[str]:
+    """The user id inside a valid code, or None when it is expired/forged.
+
+    Returns None (never raises) for anything that is not a well-formed,
+    correctly signed, still-valid member code — the caller falls back to
+    treating the value as a plain identifier, which is what the front desk
+    types when the member's phone is dead.
+    """
+    parts = code.strip().split(":")
+    if len(parts) != 4 or parts[0] != "lumi":
+        return None
+    _, user_id, stamp, signature = parts
+    try:
+        expires_at = int(stamp)
+    except ValueError:
+        return None
+    if expires_at <= int(datetime.now(timezone.utc).timestamp()):
+        return None
+    if len(signature) != 32 or not signature.isascii():
+        return None
+    expected = hmac.new(
+        settings.SECRET_KEY.encode(), f"qr|{user_id}|{expires_at}".encode(), hashlib.sha256
+    ).hexdigest()[:32]
+    if not secrets.compare_digest(signature, expected):
+        return None
+    return user_id

@@ -711,7 +711,7 @@ class CheckOutRequest(BaseModel):
 
 
 class QRCheckInRequest(BaseModel):
-    code: str
+    code: str = Field(min_length=1, max_length=320)
 
     model_config = ConfigDict(populate_by_name=True)
 

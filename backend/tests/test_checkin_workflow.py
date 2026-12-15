@@ -81,10 +81,12 @@ def test_qr_scan_closes_a_forgotten_session_and_opens_a_new_one(
         client, seeded, member, _utcnow() - timedelta(hours=max_workout_hours + 5)
     )
 
+    from app.auth import create_member_qr
+
     scan = client.post(
         f"{API}/check-ins/qr/check-in",
         headers=seeded["reception_h"],
-        json={"code": member["userId"]},
+        json={"code": create_member_qr(member["userId"])[0]},
     )
     assert scan.status_code == 200, scan.text
     assert scan.json()["data"]["userId"] == member["userId"]
@@ -98,10 +100,12 @@ def test_qr_scan_closes_a_forgotten_session_and_opens_a_new_one(
 def test_qr_scan_still_refuses_a_member_who_is_inside_now(client, seeded, member):
     _open_checkin(client, seeded, member, _utcnow() - timedelta(minutes=10))
 
+    from app.auth import create_member_qr
+
     scan = client.post(
         f"{API}/check-ins/qr/check-in",
         headers=seeded["reception_h"],
-        json={"code": member["userId"]},
+        json={"code": create_member_qr(member["userId"])[0]},
     )
     assert scan.status_code == 400
 

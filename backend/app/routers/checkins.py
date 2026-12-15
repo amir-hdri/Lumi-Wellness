@@ -1,9 +1,19 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload
 
-from app.auth import get_current_user, require_roles
+from app.auth import (
+    create_member_qr,
+    get_current_user,
+    is_valid_national_id,
+    normalize_digits,
+    normalize_national_id,
+    normalize_phone,
+    require_roles,
+    resolve_member_qr,
+)
 from app.config import settings
 from app.database import get_db
 from app.models import Branch, CheckIn, TrainingProgram, User
@@ -67,6 +77,7 @@ def list_checkins(
     branch_id: str = None,
     date_from: str = None,
     date_to: str = None,
+    open_only: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -115,13 +126,17 @@ def list_checkins(
         except ValueError:
             return error_response("Invalid date_to format. Use ISO format (e.g. 2024-01-01T00:00:00)", 400)
         query = query.filter(CheckIn.check_in_time <= parsed_to)
-    query = query.order_by(CheckIn.check_in_time.desc())
+    if open_only:
+        query = query.filter(CheckIn.check_out_time.is_(None))
+    query = query.order_by(CheckIn.check_in_time.desc(), CheckIn.id.desc())
     total = query.count()
-    checkins = query.offset((page - 1) * page_size).limit(page_size).all()
+    checkins = query.options(joinedload(CheckIn.user)).offset((page - 1) * page_size).limit(page_size).all()
 
     data = []
     for c in checkins:
         d = CheckInResponse.model_validate(c).model_dump(by_alias=True)
+        if c.user:
+            d["user"] = {"id": c.user.id, "firstName": c.user.first_name, "lastName": c.user.last_name}
         if c.check_out_time and c.check_in_time:
             duration = int((c.check_out_time - c.check_in_time).total_seconds() / 60)
             d["durationMinutes"] = duration
@@ -240,17 +255,110 @@ def void_check_in(
     return success_response(message="Check-in voided")
 
 
+@router.get("/qr/code")
+def member_qr_code(response: Response, current_user: User = Depends(require_roles("athlete"))):
+    """The caller's own rotating check-in code.
+
+    Deliberately returns a short-lived signed value instead of the account's id:
+    a screenshot of the old code checked the member in from anywhere, forever.
+    Clients refresh it; anything older than `QR_CODE_TTL_SECONDS` is refused.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    code, expires = create_member_qr(current_user.id)
+    return success_response(
+        data={"code": code, "expiresAt": expires},
+        message="QR code issued",
+    )
+
+
+def _resolve_member_identifier(db: Session, raw: str) -> User | None:
+    """Find a member from what the front desk typed or scanned.
+
+    The desk's field accepts a national code, a phone number or an email as well
+    as the raw id, but the endpoint used to compare the string to `User.id`
+    only — so everything except the (untypable) UUID came back "Member not
+    found". Order matters: id first (cheap, exact), then national code, phone,
+    email.
+    """
+    value = raw.strip()
+    if not value:
+        return None
+
+    member = db.query(User).filter(User.id == value).first()
+    if member is not None:
+        return member
+
+    digits = normalize_digits(value)
+    national_id = normalize_national_id(value)
+    if is_valid_national_id(national_id):
+        member = db.query(User).filter(User.national_id == national_id).first()
+        if member is not None:
+            return member
+
+    phone_norm = normalize_phone(digits)
+    if len(phone_norm) >= 10:
+        phone_forms = {
+            phone_norm,
+            phone_norm[1:] if phone_norm.startswith("0") else phone_norm,
+            f"+98{phone_norm[1:]}" if phone_norm.startswith("0") else f"+98{phone_norm}",
+            f"0098{phone_norm[1:]}" if phone_norm.startswith("0") else f"0098{phone_norm}",
+        }
+        member = db.query(User).filter(User.phone.in_(phone_forms)).first()
+        if member is not None:
+            return member
+        tail = phone_norm[-9:]
+        for candidate in (
+            db.query(User).filter(User.phone != "", User.phone.like(f"%{tail}")).limit(50).all()
+        ):
+            if normalize_phone(candidate.phone) == phone_norm:
+                return candidate
+
+    if "@" in value:
+        return (
+            db.query(User)
+            .filter(func.lower(User.email) == value.lower())
+            .first()
+        )
+    return None
+
+
 @router.post("/qr/check-in")
 def qr_check_in(
     req: QRCheckInRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "receptionist")),
 ):
-    if current_user.role not in STAFF_ROLES:
-        return error_response("Forbidden: Only staff can check in members via QR", 403)
+    user_id = resolve_member_qr(req.code)
+    if not user_id:
+        return error_response("Invalid or expired check-in code", 400)
+    member = db.query(User).filter(User.id == user_id, User.role == "athlete", User.status == "active").first()
+    return _desk_check_in(db, current_user, member)
 
-    member = db.query(User).filter(User.id == req.code).first()
-    if not member:
+
+@router.post("/desk/lookup")
+def desk_lookup(
+    req: QRCheckInRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "receptionist")),
+):
+    member = _resolve_member_identifier(db, req.code)
+    if not member or member.role != "athlete" or member.status != "active":
+        return error_response("Member not found", 404)
+    return success_response(data={"id": member.id, "firstName": member.first_name, "lastName": member.last_name})
+
+
+@router.post("/desk/check-in")
+def desk_check_in(
+    req: QRCheckInRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "receptionist")),
+):
+    member = _resolve_member_identifier(db, req.code)
+    return _desk_check_in(db, current_user, member)
+
+
+def _desk_check_in(db: Session, current_user: User, member: User | None):
+    if not member or member.role != "athlete" or member.status != "active":
         return error_response("Member not found", 404)
 
     branch_id = current_user.branch_id

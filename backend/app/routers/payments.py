@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_roles
@@ -79,6 +80,37 @@ def list_payments(
         total=total,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.get("/summary")
+def payments_summary(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("admin", "receptionist")),
+):
+    """The three ledger totals, aggregated in SQL.
+
+    The payments directory used to derive "کل درآمد", "درآمد در انتظار" and the
+    transaction count by downloading every payment and summing in the browser.
+    Aggregates belong to the database: this stays one request at any table size.
+    Deliberately declared *before* `/{payment_id}` so the path is not swallowed
+    by the detail route.
+    """
+    completed_total, pending_total, total, count = (
+        db.query(
+            func.coalesce(func.sum(case((Payment.status == "completed", Payment.amount), else_=0)), 0),
+            func.coalesce(func.sum(case((Payment.status == "pending", Payment.amount), else_=0)), 0),
+            func.coalesce(func.sum(Payment.amount), 0),
+            func.count(Payment.id),
+        ).one()
+    )
+    return success_response(
+        data={
+            "completedTotal": float(completed_total or 0),
+            "pendingTotal": float(pending_total or 0),
+            "totalAmount": float(total or 0),
+            "count": int(count or 0),
+        }
     )
 
 

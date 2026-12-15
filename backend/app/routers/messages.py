@@ -8,8 +8,8 @@ the athlete as the `participant`). Everyone else gets 403.
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, func
+from sqlalchemy.orm import Session, joinedload
 
 from app.auth import get_current_user
 from app.database import get_db
@@ -76,6 +76,8 @@ def _conversation_payload(
     conversation: Conversation,
     user: User,
     unread_count: int | None = None,
+    last: Message | None = None,
+    last_known: bool = False,
 ) -> dict:
     participant_id = _other_party_id(conversation, user)
     participant = (
@@ -86,7 +88,10 @@ def _conversation_payload(
     if participant is None or participant.id != participant_id:
         participant = db.query(User).filter(User.id == participant_id).first()
 
-    last = _last_message(db, conversation.id)
+    # `last_known` distinguishes "the caller already batched the last message
+    # and it is None" from "the caller said nothing about it". The list endpoint
+    # passes the former, so it never pays a query per conversation.
+    resolved_last = last if last_known else _last_message(db, conversation.id)
     payload = ConversationResponse.model_validate(conversation).model_dump(by_alias=True)
     payload["participant"] = (
         ConversationParticipant.model_validate(participant).model_dump(by_alias=True)
@@ -94,14 +99,51 @@ def _conversation_payload(
         else None
     )
     payload["lastMessage"] = (
-        ConversationLastMessage.model_validate(last).model_dump(by_alias=True)
-        if last is not None
+        ConversationLastMessage.model_validate(resolved_last).model_dump(by_alias=True)
+        if resolved_last is not None
         else None
     )
     payload["unreadCount"] = (
         _unread_count(db, conversation.id, user) if unread_count is None else unread_count
     )
     return payload
+
+
+def _last_messages_by_conversation(db: Session, conversation_ids: list[str]) -> dict[str, Message]:
+    """Newest message per conversation, in one round trip.
+
+    A correlated subquery for `max(created_at)` (the app runs on SQLite, which
+    has no window functions) joined back on the pair. Ties on the same
+    timestamp collapse to one row via `setdefault`, which matches the previous
+    per-row `order_by(created_at, id).first()` closely enough for a preview.
+    """
+    if not conversation_ids:
+        return {}
+    newest = (
+        db.query(
+            Message.conversation_id.label("conversation_id"),
+            func.max(Message.created_at).label("created_at"),
+        )
+        .filter(Message.conversation_id.in_(conversation_ids))
+        .group_by(Message.conversation_id)
+        .subquery()
+    )
+    rows = (
+        db.query(Message)
+        .join(
+            newest,
+            and_(
+                Message.conversation_id == newest.c.conversation_id,
+                Message.created_at == newest.c.created_at,
+            ),
+        )
+        .order_by(Message.created_at.desc(), Message.id.desc())
+        .all()
+    )
+    last: dict[str, Message] = {}
+    for row in rows:
+        last.setdefault(row.conversation_id, row)
+    return last
 
 
 def _visible_conversations(db: Session, user: User):
@@ -128,7 +170,13 @@ def list_conversations(
         func.coalesce(Conversation.last_message_at, Conversation.created_at).desc()
     )
     total = query.count()
-    conversations = query.offset((page - 1) * page_size).limit(page_size).all()
+    # Participants come with the rows instead of one lazy load per side.
+    conversations = (
+        query.options(joinedload(Conversation.athlete), joinedload(Conversation.coach))
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
 
     unread_map: dict[str, int] = {}
     if conversations:
@@ -144,9 +192,19 @@ def list_conversations(
         )
         unread_map = {conversation_id: count for conversation_id, count in rows}
 
+    # So is each thread's last message: one grouped query for the page rather
+    # than one per conversation (this list is the first screen of messaging and
+    # was the most query-heavy read in the app).
+    last_map = _last_messages_by_conversation(db, [c.id for c in conversations])
+
     return paginated_response(
         data=[
-            _conversation_payload(db, c, current_user, unread_map.get(c.id, 0))
+            _conversation_payload(
+                db, c, current_user,
+                unread_count=unread_map.get(c.id, 0),
+                last=last_map.get(c.id),
+                last_known=True,
+            )
             for c in conversations
         ],
         total=total,

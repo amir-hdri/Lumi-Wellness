@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import logging
+import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func
@@ -62,6 +63,14 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     raw_ident = req.email.strip()
     ident = normalize_digits(raw_ident).lower()
+    # Per-account ceiling, charged on failure below. The IP bucket above stops a
+    # single source; this one stops a distributed attempt on one account (many
+    # addresses, each with a fresh IP quota). Keyed on the identifier as typed,
+    # normalized — not on the resolved user, which is unknown until a password
+    # has been checked, and not on the raw string, which would let `A@x.com`
+    # and `a@x.com` open separate buckets.
+    account_bucket = f"account:{ident}"
+    check_login_rate_limit(account_bucket, settings.LOGIN_RATE_LIMIT_ACCOUNT)
 
     def password_matches(candidate: User) -> bool:
         """Plain password, else the same value with Persian digits folded."""
@@ -158,6 +167,7 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     if not matched or user is None:
         record_rate_limit_attempt(client_ip)
+        record_rate_limit_attempt(account_bucket)
         return error_response("Invalid email or password", 401)
 
     if user.status != "active":
@@ -265,7 +275,6 @@ def refresh(req: RefreshRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == payload["user_id"]).first()
     if not user:
         return error_response("User not found", 401)
-    import secrets
     if not secrets.compare_digest(str(payload.get("session", "")), session_stamp(user)):
         return error_response("Session expired; sign in again", 401)
     if user.status != "active":
@@ -306,7 +315,7 @@ def logout(req: LogoutRequest | None = None, db: Session = Depends(get_db)):
             payload = None
         if payload and payload.get("type") == "refresh":
             user = db.query(User).filter(User.id == payload["user_id"]).first()
-            if user is not None:
+            if user is not None and secrets.compare_digest(str(payload.get("session", "")), session_stamp(user)):
                 user.token_version = (user.token_version or 0) + 1
                 db.commit()
     return success_response(message="Logged out successfully")

@@ -39,6 +39,16 @@ class Settings(BaseSettings):
 
     # Rate limiting (simple in-memory, per-minute)
     LOGIN_RATE_LIMIT: int = 5
+    # Per-account login ceiling, independent of the per-IP one.
+    #
+    # The IP bucket alone lets a distributed attempt spray the same account from
+    # many addresses, each starting with a full quota. This bucket is keyed on
+    # the identifier the caller typed (the normalized email/national code), so
+    # guessing one account's password is bounded however many IPs are used. It
+    # is deliberately larger than the IP limit: a household or a gym's shared
+    # network can legitimately produce several failures for one person, while a
+    # script walking a wordlist still hits the ceiling.
+    LOGIN_RATE_LIMIT_ACCOUNT: int = 15
     FRONTEND_URL: str = "http://localhost:3000"
 
     # Seed demo data (default admin/coach/athlete credentials) on startup in
