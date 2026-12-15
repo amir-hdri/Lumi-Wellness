@@ -28,7 +28,7 @@ import {
   useUpdatePaymentStatus,
   useUsers,
 } from "@/hooks/use-api";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, normalizeDigits } from "@/lib/utils";
 import type { Payment } from "@/lib/types";
 import { PAYMENT_STATUS, fullName } from "./admin-data";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -38,18 +38,8 @@ import { PAYMENT_EDITABLE_STATUSES, PAYMENT_METHOD_OPTIONS } from "./user-admin"
 const NO_MEMBERSHIP = "none";
 const MENU_ITEM = "min-h-11 gap-2 px-3";
 
-/** Digits in either script, grouped or not. */
-function toLatinDigits(value: string): string {
-  const persian = "۰۱۲۳۴۵۶۷۸۹";
-  const arabic = "٠١٢٣٤٥٦٧٨٩";
-  return value.replace(/[۰-۹٠-٩]/g, (digit) => {
-    const persianIndex = persian.indexOf(digit);
-    return String(persianIndex > -1 ? persianIndex : arabic.indexOf(digit));
-  });
-}
-
 function toAmount(value: string): number {
-  return Number(toLatinDigits(value).replace(/[,\s]/g, ""));
+  return Number(normalizeDigits(value).replace(/[,\s]/g, ""));
 }
 
 const newPaymentSchema = z.object({

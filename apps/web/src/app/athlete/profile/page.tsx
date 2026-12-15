@@ -1,18 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Sheet } from "@/components/ui/Sheet";
 import { formatPersianNumber, formatDate, getInitials } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { PASSWORD_HINT } from "@/components/auth/auth-helpers";
 import { useAthleteDashboard, useBranches, useCheckIns } from "@/hooks/use-api";
+import { useProfileForm } from "@/hooks/use-profile-form";
 import { Loading, ErrorDisplay } from "@/components/ui/DataState";
 import { PageShell, PageHeader, SectionTitle } from "@/components/twilight/Page";
 import { CtaButton } from "@/components/twilight/controls";
-import { User, Mail, Phone, CheckCircle2, Sparkles, CalendarDays, Clock } from "lucide-react";
+import { User, Mail, Phone, CheckCircle2, Sparkles, CalendarDays, Clock, Lock, Pencil } from "lucide-react";
 
 export default function ProfilePage() {
   const { user } = useAuth();
+  const form = useProfileForm();
+  const [editOpen, setEditOpen] = useState(false);
+  const [securityOpen, setSecurityOpen] = useState(false);
   const athleteId = user?.id;
   const { data: dashData, isLoading: dashLoading } = useAthleteDashboard(athleteId);
   const { data: checkinsData } = useCheckIns(athleteId);
@@ -33,7 +41,12 @@ export default function ProfilePage() {
   const dashboard = dashData?.data;
   const membership = dashboard?.membership;
   const stats = dashboard?.stats;
-  const fullName = `${user.firstName} ${user.lastName}`.trim() || user.email;
+  // Contact details come from the profile query, not the small cached copy in
+  // the auth context — that one deliberately keeps the email and phone out of
+  // browser storage, so reading `user.email` here showed blanks on a reload.
+  const contactEmail = form.profile.email || user.email;
+  const contactPhone = form.profile.phone || user.phone;
+  const fullName = `${user.firstName} ${user.lastName}`.trim() || contactEmail;
   const totalSessions = stats?.totalSessions ?? ((checkinsData as unknown as { data?: unknown[] })?.data?.length ?? 0);
   const completedSessions = stats?.completedSessions ?? (((checkinsData as unknown as { data?: unknown[] })?.data as { checkOutTime?: string | null }[] | undefined)?.filter((c)=>c.checkOutTime)?.length ?? 0);
 
@@ -49,9 +62,15 @@ export default function ProfilePage() {
         title="پروفایل"
         subtitle="اطلاعات شخصی شما"
         action={
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/athlete/membership">مشاهده عضویت</Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+              <Pencil className="me-1.5 h-4 w-4" strokeWidth={1.75} />
+              ویرایش
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/athlete/membership">مشاهده عضویت</Link>
+            </Button>
+          </div>
         }
       />
 
@@ -68,7 +87,7 @@ export default function ProfilePage() {
         <h2 className="mt-3.5 font-serif text-2xl font-normal tracking-tight text-foreground">{fullName}</h2>
         <Badge className="mt-2" variant="secondary">{user.role === "athlete" ? "ورزشکار" : user.role}</Badge>
         <p className="mt-2 text-xs text-muted-foreground">
-          <span dir="ltr">{user.email}</span> · {user.phone || "بدون تلفن"}
+          <span dir="ltr">{contactEmail}</span> · {contactPhone || "بدون تلفن"}
         </p>
         {user.branchId && <p className="mt-1 text-xs text-muted-foreground">شعبه: {branchName || user.branchId}</p>}
       </div>
@@ -113,16 +132,36 @@ export default function ProfilePage() {
           <ProfileRow icon={<User className="h-4 w-4" strokeWidth={1.75} />} label="نام" value={user.firstName} />
           <ProfileRow icon={<User className="h-4 w-4" strokeWidth={1.75} />} label="نام خانوادگی" value={user.lastName} />
           <ProfileRow icon={<Mail className="h-4 w-4" strokeWidth={1.75} />} label="ایمیل">
-            <span className="break-all text-left text-sm text-foreground" dir="ltr">{user.email}</span>
+            <span className="break-all text-left text-sm text-foreground" dir="ltr">{contactEmail}</span>
           </ProfileRow>
           <ProfileRow icon={<Phone className="h-4 w-4" strokeWidth={1.75} />} label="تلفن">
-            <span className="text-sm text-foreground" dir="ltr">{user.phone || "—"}</span>
+            <span className="text-sm text-foreground" dir="ltr">{contactPhone || "—"}</span>
           </ProfileRow>
           <ProfileRow icon={<CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />} label="وضعیت">
             <Badge variant={user.status === "active" ? "success" : "secondary"}>
               {user.status === "active" ? "فعال" : user.status === "inactive" ? "غیرفعال" : user.status === "suspended" ? "تعلیق شده" : user.status === "pending" ? "در انتظار تأیید" : user.status}
             </Badge>
           </ProfileRow>
+        </div>
+      </div>
+
+      {/* Security — the athlete's own password. The API has allowed
+          `POST /auth/change-password` for every role since the account
+          endpoints landed; this page was the one place it was not offered. */}
+      <div className="flex flex-col gap-3">
+        <SectionTitle>امنیت حساب</SectionTitle>
+        <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
+          <button
+            type="button"
+            onClick={() => setSecurityOpen(true)}
+            className="ring-focus flex w-full items-center justify-between px-4 py-3.5 text-start transition-colors hover:bg-secondary"
+          >
+            <span className="flex items-center gap-3">
+              <Lock className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
+              <span className="text-xs font-medium text-foreground">تغییر رمز عبور</span>
+            </span>
+            <span className="text-xs text-muted-foreground">برای امنیت بیشتر، رمز را دوره‌ای عوض کنید</span>
+          </button>
         </div>
       </div>
 
@@ -142,6 +181,90 @@ export default function ProfilePage() {
           )}
         </div>
       </div>
+
+      <Sheet
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        title="ویرایش اطلاعات شخصی"
+        description="نام و شماره تماس خود را به‌روز کنید. ایمیل و کد ملی فقط توسط پذیرش باشگاه تغییر می‌کند."
+      >
+        <div className="flex flex-col gap-4 pb-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="نام"
+              value={form.profile.firstName}
+              onChange={(event) => form.setProfile({ ...form.profile, firstName: event.target.value })}
+            />
+            <Input
+              label="نام خانوادگی"
+              value={form.profile.lastName}
+              onChange={(event) => form.setProfile({ ...form.profile, lastName: event.target.value })}
+            />
+          </div>
+          <Input label="ایمیل" value={form.profile.email} readOnly dir="ltr" hint="تغییر ایمیل فقط از طریق پذیرش باشگاه" />
+          <Input
+            label="تلفن"
+            value={form.profile.phone}
+            onChange={(event) => form.setProfile({ ...form.profile, phone: event.target.value })}
+            dir="ltr"
+            inputMode="tel"
+          />
+          <div className="flex justify-end pt-1">
+            <Button
+              onClick={async () => {
+                const saved = await form.handleSaveProfile();
+                if (saved) setEditOpen(false);
+              }}
+              loading={form.isSaving}
+            >
+              ذخیره تغییرات
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet
+        open={securityOpen}
+        onOpenChange={setSecurityOpen}
+        title="تغییر رمز عبور"
+        description="پس از تغییر رمز، از همه دستگاه‌ها خارج می‌شوید و باید با رمز تازه وارد شوید."
+      >
+        <div className="flex flex-col gap-4 pb-2">
+          <Input
+            label="رمز عبور فعلی"
+            type="password"
+            value={form.password.current}
+            onChange={(event) => form.setPassword({ ...form.password, current: event.target.value })}
+            autoComplete="current-password"
+          />
+          <Input
+            label="رمز عبور جدید"
+            type="password"
+            value={form.password.newPass}
+            onChange={(event) => form.setPassword({ ...form.password, newPass: event.target.value })}
+            hint={PASSWORD_HINT}
+            autoComplete="new-password"
+          />
+          <Input
+            label="تکرار رمز عبور جدید"
+            type="password"
+            value={form.password.confirm}
+            onChange={(event) => form.setPassword({ ...form.password, confirm: event.target.value })}
+            autoComplete="new-password"
+          />
+          <div className="flex justify-end pt-1">
+            <Button
+              onClick={async () => {
+                const changed = await form.handleChangePassword();
+                if (changed) setSecurityOpen(false);
+              }}
+              loading={form.isChangingPassword}
+            >
+              تغییر رمز عبور
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </PageShell>
   );
 }

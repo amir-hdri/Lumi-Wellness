@@ -15,7 +15,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type {
   User, UserRole, UserStatus, Branch, MembershipPlan, MembershipInput, Exercise, TrainingProgram, ProgramExercise,
-  ProgramExerciseInput, Goal, Payment, Notification, AthleteDashboardData,
+  ProgramExerciseInput, Goal, Payment, Notification, AthleteDashboardData, ApiResponse,
 } from "@/lib/types";
 import {
   Q, USE_MOCK, mockService, requireUserId,
@@ -318,8 +318,15 @@ export function useDeleteMembershipPlan() {
 }
 
 // === Memberships ===
-export function useMemberships() {
-  return useQuery({ queryKey: Q.memberships, queryFn: () => USE_MOCK ? mockService.getMemberships() : api.getMemberships() });
+export function useMemberships(userId?: string) {
+  return useQuery({
+    queryKey: userId ? [...Q.memberships, userId] : Q.memberships,
+    queryFn: async () => {
+      if (!USE_MOCK) return api.getMemberships(userId ? { user_id: userId } : undefined);
+      const response = await mockService.getMemberships();
+      return userId ? { ...response, data: response.data?.filter((membership) => membership.userId === userId).sort((a, b) => b.endDate.localeCompare(a.endDate)) } : response;
+    },
+  });
 }
 export function useMembership(id?: string) {
   return useQuery({
@@ -700,10 +707,21 @@ export function useDeleteGoal() {
 }
 
 // === Check-ins ===
-export function useCheckIns(userId?: string) {
+/**
+ * Check-ins list. `options.openOnly` asks the server for sessions that are
+ * still running — the reception desk used to download every check-in ever made
+ * and filter "!checkOutTime" in the browser.
+ */
+export function useCheckIns(userId?: string, options?: { openOnly?: boolean }) {
+  const openOnly = options?.openOnly ?? false;
   return useQuery({
-    queryKey: Q.checkIns(userId),
-    queryFn: () => USE_MOCK ? mockService.getCheckIns(userId) : api.getCheckIns(userId ? { userId } : undefined),
+    queryKey: Q.checkIns(userId, openOnly),
+    queryFn: () => USE_MOCK
+      ? mockService.getCheckIns(userId, { openOnly })
+      : api.getCheckIns({
+          ...(userId ? { userId } : {}),
+          ...(openOnly ? { open_only: true } : {}),
+        }),
   });
 }
 export function useCheckIn() {
@@ -755,13 +773,42 @@ export function useCheckOutAt() {
 export function useQrCheckIn() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (code: string) => USE_MOCK ? mockService.qrCheckIn({ code }) : api.qrCheckIn({ code }),
+    mutationFn: ({ code, scanned }: { code: string; scanned: boolean }) => {
+      if (USE_MOCK) return scanned ? mockService.qrCheckIn({ code }) : mockService.deskCheckIn({ code });
+      return scanned ? api.qrCheckIn(code) : api.deskCheckIn(code);
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["checkins"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["analytics"] });
       qc.invalidateQueries({ queryKey: ["athlete", "dashboard"] });
     },
+  });
+}
+
+/**
+ * The member's rotating check-in code, refreshed before it expires.
+ *
+ * The server signs a two-minute code; polling every 60s keeps roughly a minute
+ * of validity on screen at all times, so a scan at the desk is never refused
+ * for a code the athlete showed a moment too late. The query is only enabled
+ * for a signed-in athlete — the endpoint is "my own code", not "anyone's".
+ */
+export function useMemberQrCode(enabled = true) {
+  return useQuery({
+    queryKey: Q.memberQrCode,
+    queryFn: (): Promise<ApiResponse<{ code: string; expiresAt: string }>> => USE_MOCK
+      ? Promise.resolve({
+          success: true,
+          message: "Success",
+          data: { code: requireUserId(), expiresAt: new Date(Date.now() + 120_000).toISOString() },
+        })
+      : api.getMemberQrCode(),
+    enabled,
+    refetchInterval: 60_000,
+    // Re-issuing an almost-expired code must not wait for a window switch.
+    refetchOnWindowFocus: true,
+    staleTime: 30_000,
   });
 }
 
@@ -785,11 +832,96 @@ export function usePayments(userId?: string) {
     queryFn: () => USE_MOCK ? mockService.getPayments(userId) : api.getPayments(userId ? { userId } : undefined),
   });
 }
+/**
+ * The newest payments only — the dashboard's "آخرین پرداخت‌ها" table.
+ *
+ * It used to call `usePayments()`, which walks every page (100 rows at a time)
+ * and downloaded the club's whole payment history just to render six rows.
+ * The server is asked for one small page instead; the list is ordered
+ * `created_at DESC`, so page 1 *is* the newest slice.
+ */
+export function useRecentPayments(limit = 6) {
+  return useQuery({
+    queryKey: Q.recentPayments(limit),
+    queryFn: async () => {
+      if (USE_MOCK) {
+        const all = await mockService.getPayments();
+        return { ...all, data: (all.data ?? []).slice(0, limit) };
+      }
+      // A defined `page` stops `remainingPages` from walking the rest.
+      return api.getPayments({ page: 1, page_size: limit });
+    },
+  });
+}
 export function usePayment(id?: string) {
   return useQuery({
     queryKey: Q.payment(id || ""),
     queryFn: () => USE_MOCK ? mockService.getPayment(id || "") : api.getPayment(id || ""),
     enabled: !!id,
+  });
+}
+
+/**
+ * One page of the payments ledger.
+ *
+ * The directory lists every payment ever taken; loading all of them to page
+ * through ten at a time is what made it degrade month by month. Only the page
+ * on screen is fetched, and the server's `meta` supplies the totals. A defined
+ * `page` is what stops `remainingPages` from walking the rest of the table.
+ */
+export function usePaymentsPage(params: { page: number; pageSize: number; status?: string; method?: string }) {
+  return useQuery({
+    queryKey: Q.paymentsPage(params),
+    queryFn: async () => {
+      if (USE_MOCK) {
+        const all = await mockService.getPayments();
+        const rows = (all.data ?? []).filter((row) =>
+          (!params.status || row.status === params.status) && (!params.method || row.method === params.method));
+        const start = (params.page - 1) * params.pageSize;
+        return {
+          ...all,
+          data: rows.slice(start, start + params.pageSize),
+          meta: {
+            page: params.page,
+            pageSize: params.pageSize,
+            total: rows.length,
+            totalPages: Math.max(1, Math.ceil(rows.length / params.pageSize)),
+          },
+        };
+      }
+      const { page, pageSize, status, method } = params;
+      return api.getPayments({
+        page,
+        page_size: pageSize,
+        ...(status ? { status } : {}),
+        ...(method ? { method } : {}),
+      });
+    },
+  });
+}
+
+/** SQL-aggregated ledger totals (completed / pending / count). */
+export function usePaymentsSummary() {
+  return useQuery({
+    queryKey: Q.paymentsSummary,
+    queryFn: async () => {
+      if (USE_MOCK) {
+        const all = await mockService.getPayments();
+        const rows = all.data ?? [];
+        const sum = (status: string) => rows.filter((r) => r.status === status).reduce((total, r) => total + r.amount, 0);
+        return {
+          success: true,
+          message: "Success",
+          data: {
+            completedTotal: sum("completed"),
+            pendingTotal: sum("pending"),
+            totalAmount: rows.reduce((total, r) => total + r.amount, 0),
+            count: rows.length,
+          },
+        };
+      }
+      return api.getPaymentsSummary();
+    },
   });
 }
 export function useCreatePayment() {
@@ -853,11 +985,22 @@ export function useUpdatePaymentStatus() {
 }
 
 // === Notifications ===
+/**
+ * The caller's own notifications.
+ *
+ * Polled every 30s and on focus: the unread dot in every portal header is
+ * derived from this query, and a member who receives a notice from the front
+ * desk should not have to reload to see it. Polling stops in a hidden tab
+ * (React Query's `refetchIntervalInBackground` default), and 30s is slow
+ * enough that the notification list is not a constant request stream.
+ */
 export function useNotifications(userId?: string) {
   return useQuery({
     queryKey: Q.notifications(userId || ""),
     queryFn: () => USE_MOCK ? mockService.getNotifications(userId || "") : api.getNotifications(),
     enabled: !!userId || !USE_MOCK,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
   });
 }
 

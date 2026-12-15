@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { apiErrorMessage } from "@/components/auth/auth-helpers";
+import { apiErrorMessage, passwordField } from "@/components/auth/auth-helpers";
 import { useProfile, useUpdateProfile, useChangePassword } from "./use-api";
 
 type ProfileFields = { firstName: string; lastName: string; phone: string; email: string };
@@ -26,36 +26,49 @@ export function useProfileForm() {
     firstName: next.firstName, lastName: next.lastName, phone: next.phone,
   });
 
-  const handleSaveProfile = async () => {
-    if (!source || update.isPending) return;
+  const handleSaveProfile = async (): Promise<boolean> => {
+    if (!source || update.isPending) return false;
     const data = { firstName: profile.firstName.trim(), lastName: profile.lastName.trim(), phone: profile.phone.trim() };
     if (!data.firstName || !data.lastName) {
       toast.error("نام و نام خانوادگی را وارد کنید");
-      return;
+      return false;
     }
     try {
       const result = await update.mutateAsync(data);
       if (result.data) updateUser(result.data);
       setDraft({});
       toast.success("پروفایل با موفقیت به‌روزرسانی شد");
+      return true;
     } catch (error) {
       toast.error(apiErrorMessage(error, "ذخیره پروفایل ناموفق بود"));
+      return false;
     }
   };
 
-  const handleChangePassword = async () => {
-    if (!password.current || !password.newPass || change.isPending) return;
+  const handleChangePassword = async (): Promise<boolean> => {
+    if (change.isPending) return false;
+    if (!password.current) {
+      toast.error("رمز عبور فعلی را وارد کنید");
+      return false;
+    }
+    const validated = passwordField.safeParse(password.newPass);
+    if (!validated.success) {
+      toast.error(validated.error.issues[0].message);
+      return false;
+    }
     if (password.newPass !== password.confirm) {
       toast.error("رمز عبور و تکرار آن یکسان نیستند");
-      return;
+      return false;
     }
     try {
       await change.mutateAsync({ currentPassword: password.current, newPassword: password.newPass });
       setPassword({ current: "", newPass: "", confirm: "" });
       toast.success("رمز عبور تغییر کرد؛ با رمز جدید وارد شوید");
       logout();
+      return true;
     } catch (error) {
       toast.error(apiErrorMessage(error, "تغییر رمز عبور ناموفق بود"));
+      return false;
     }
   };
 

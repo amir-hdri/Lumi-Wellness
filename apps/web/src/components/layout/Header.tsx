@@ -114,7 +114,7 @@ export function Header({ onMenuToggle }: HeaderProps) {
                 className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                 onClick={logout}
               >
-                خروج
+                خروج از همه دستگاه‌ها
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

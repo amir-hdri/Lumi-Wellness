@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Sheet } from "@/components/ui/Sheet";
 import { Textarea } from "@/components/ui/Textarea";
-import { formatCurrency, formatPersianNumber, cn } from "@/lib/utils";
+import { formatCurrency, formatPersianNumber, normalizeDigits, cn } from "@/lib/utils";
 import { apiErrorMessage } from "@/components/auth/auth-helpers";
 import { Plus, Check, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -37,18 +37,8 @@ const durationLabel = (days: number) => {
   return `${days} روز`;
 };
 
-/** Digits in either script, grouped or not. */
-function toLatinDigits(value: string): string {
-  const persian = "۰۱۲۳۴۵۶۷۸۹";
-  const arabic = "٠١٢٣٤٥٦٧٨٩";
-  return value.replace(/[۰-۹٠-٩]/g, (digit) => {
-    const persianIndex = persian.indexOf(digit);
-    return String(persianIndex > -1 ? persianIndex : arabic.indexOf(digit));
-  });
-}
-
 function toAmount(value: string): number {
-  return Number(toLatinDigits(value).replace(/[,\s]/g, ""));
+  return Number(normalizeDigits(value).replace(/[,\s]/g, ""));
 }
 
 const planSchema = z.object({
@@ -63,7 +53,7 @@ const planSchema = z.object({
     .trim()
     .min(1, "مدت اعتبار را وارد کنید")
     .refine(
-      (value) => /^\d+$/.test(toLatinDigits(value)) && Number(toLatinDigits(value)) >= 1,
+      (value) => /^\d+$/.test(normalizeDigits(value)) && Number(normalizeDigits(value)) >= 1,
       "مدت اعتبار باید حداقل ۱ روز باشد"
     ),
   sessionsCount: z
@@ -71,7 +61,7 @@ const planSchema = z.object({
     .trim()
     .min(1, "تعداد جلسات را وارد کنید")
     .refine(
-      (value) => /^\d+$/.test(toLatinDigits(value)),
+      (value) => /^\d+$/.test(normalizeDigits(value)),
       "تعداد جلسات را درست وارد کنید (۰ یعنی نامحدود)"
     ),
   price: z
@@ -110,8 +100,8 @@ function PlanForm({ plan, onDone }: { plan: MembershipPlan | null; onDone: () =>
     const data = {
       name: values.name.trim(),
       description: values.description.trim(),
-      durationDays: Number(toLatinDigits(values.durationDays)),
-      sessionsCount: Number(toLatinDigits(values.sessionsCount)),
+      durationDays: Number(normalizeDigits(values.durationDays)),
+      sessionsCount: Number(normalizeDigits(values.sessionsCount)),
       price: toAmount(values.price),
       features: values.featuresText
         .split("\n")

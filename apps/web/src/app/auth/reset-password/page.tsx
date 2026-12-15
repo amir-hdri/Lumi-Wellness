@@ -12,17 +12,11 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { CtaButton } from "@/components/twilight/controls";
 import { CheckCircle2 } from "lucide-react";
 import { useResetPassword } from "@/hooks/use-api";
-import { apiErrorMessage } from "@/components/auth/auth-helpers";
+import { apiErrorMessage, passwordField, PASSWORD_HINT } from "@/components/auth/auth-helpers";
 
 const resetSchema = z
   .object({
-    // Mirrors the server policy (8+ chars, ≥1 letter and ≥1 digit) so a
-    // rejection is caught here, not as a 422 round trip.
-    password: z
-      .string()
-      .min(8, "رمز عبور باید حداقل ۸ کاراکتر باشد")
-      .regex(/[A-Za-z]/, "رمز عبور باید حداقل یک حرف داشته باشد")
-      .regex(/\d/, "رمز عبور باید حداقل یک رقم داشته باشد"),
+    password: passwordField,
     confirmPassword: z.string().min(1, "تکرار رمز عبور را وارد کنید"),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -115,10 +109,11 @@ function ResetPasswordContent() {
                 placeholder="••••••••"
                 autoComplete="new-password"
                 aria-invalid={errors.password ? "true" : "false"}
-                aria-describedby={errors.password ? "password-error" : undefined}
+                aria-describedby={errors.password ? "password-hint password-error" : "password-hint"}
                 className={inputClassName}
                 {...register("password")}
               />
+              <p id="password-hint" className="mt-1 text-xs text-muted-foreground">{PASSWORD_HINT}</p>
               {errors.password?.message && <p id="password-error" role="alert" className="mt-1 text-xs text-destructive">{errors.password.message}</p>}
             </motion.div>
 

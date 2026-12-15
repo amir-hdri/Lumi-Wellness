@@ -22,34 +22,19 @@ import {
   useUnfreezeMembership,
   useUpdateMembership,
 } from "@/hooks/use-api";
-import { formatCurrency, formatPersianNumber } from "@/lib/utils";
+import { formatCurrency, formatPersianNumber, normalizeDigits } from "@/lib/utils";
 import type { Membership } from "@/lib/types";
 
 /* -------------------------------------------------------------------------- */
 /* Schemas                                                                     */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Digits are accepted in either script: the inputs are `dir="ltr"
- * inputMode="numeric"`, but Persian digits pasted from elsewhere must not be
- * silently dropped by `Number()`.
- */
-function toLatinDigits(value: string): string {
-  const persian = "۰۱۲۳۴۵۶۷۸۹";
-  const arabic = "٠١٢٣٤٥٦٧٨٩";
-  return value.replace(/[۰-۹٠-٩]/g, (digit) => {
-    const persianIndex = persian.indexOf(digit);
-    if (persianIndex > -1) return String(persianIndex);
-    return String(arabic.indexOf(digit));
-  });
-}
-
 const wholeNumber = (message: string) =>
   z
     .string()
     .trim()
     .min(1, message)
-    .refine((value) => /^\d+$/.test(toLatinDigits(value)), message);
+    .refine((value) => /^\d+$/.test(normalizeDigits(value)), message);
 
 const positiveAmount = (message: string) =>
   z
@@ -57,7 +42,7 @@ const positiveAmount = (message: string) =>
     .trim()
     .min(1, "مبلغ را وارد کنید")
     .refine((value) => {
-      const parsed = Number(toLatinDigits(value).replace(/,/g, ""));
+      const parsed = Number(normalizeDigits(value).replace(/,/g, ""));
       return Number.isFinite(parsed) && parsed > 0;
     }, message);
 
@@ -78,9 +63,9 @@ export const membershipSchema = z
     discountAmount: z
       .string()
       .trim()
-      .refine((value) => value === "" || /^\d+$/.test(toLatinDigits(value)), "تخفیف را درست وارد کنید"),
+      .refine((value) => value === "" || /^\d+$/.test(normalizeDigits(value)), "تخفیف را درست وارد کنید"),
   })
-  .refine((values) => Number(toLatinDigits(values.sessionsUsed)) <= Number(toLatinDigits(values.sessionsTotal)), {
+  .refine((values) => Number(normalizeDigits(values.sessionsUsed)) <= Number(normalizeDigits(values.sessionsTotal)), {
     message: "جلسات استفاده‌شده نمی‌تواند از کل جلسات بیشتر باشد",
     path: ["sessionsUsed"],
   })
@@ -94,8 +79,8 @@ export const membershipSchema = z
   )
   .refine(
     (values) => {
-      const price = Number(toLatinDigits(values.price).replace(/,/g, ""));
-      const discount = values.discountAmount === "" ? 0 : Number(toLatinDigits(values.discountAmount));
+      const price = Number(normalizeDigits(values.price).replace(/,/g, ""));
+      const discount = values.discountAmount === "" ? 0 : Number(normalizeDigits(values.discountAmount));
       return discount < price;
     },
     { message: "تخفیف باید کمتر از مبلغ کل باشد", path: ["discountAmount"] }
@@ -118,7 +103,7 @@ export type FreezeFormData = z.infer<typeof freezeSchema>;
 /* -------------------------------------------------------------------------- */
 
 function toNumber(value: string): number {
-  return Number(toLatinDigits(value).replace(/,/g, ""));
+  return Number(normalizeDigits(value).replace(/,/g, ""));
 }
 
 /** `YYYY-MM-DD` off the front of a stored timestamp — no timezone shift. */

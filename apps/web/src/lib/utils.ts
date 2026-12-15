@@ -10,6 +10,18 @@ export function formatPersianNumber(num: number | string): string {
   return String(num).replace(/\d/g, (digit) => persianDigits[parseInt(digit)]);
 }
 
+/**
+ * Persian and Arabic digits folded to ASCII, so `Number()` can read a value
+ * typed on a Persian keyboard (the backend's `normalize_digits` is the same
+ * rule). One copy lives here because three admin forms each grew their own.
+ */
+export function normalizeDigits(value: string): string {
+  return value.replace(/[۰-۹٠-٩]/g, (digit) => {
+    const persianIndex = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit);
+    return String(persianIndex > -1 ? persianIndex : "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+  });
+}
+
 export function formatCurrency(amount: number, currency = "ریال"): string {
   return new Intl.NumberFormat("fa-IR").format(amount) + " " + currency;
 }

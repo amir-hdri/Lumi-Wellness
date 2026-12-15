@@ -6,7 +6,7 @@ import { LogIn, LogOut, Timer } from "lucide-react";
 import { formatDate, formatElapsedClock, formatPersianNumber, formatWorkoutMinutes, parseApiDate } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { apiErrorMessage } from "@/components/auth/auth-helpers";
-import { useCheckIns, useCheckIn, useCheckOut, useCheckOutAt, useBranches } from "@/hooks/use-api";
+import { useCheckIns, useCheckIn, useCheckOut, useCheckOutAt, useBranches, useMemberQrCode } from "@/hooks/use-api";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/Input";
 import { Loading, ErrorDisplay, EmptyState } from "@/components/ui/DataState";
@@ -30,6 +30,9 @@ export default function CheckinPage() {
   const checkOutAtMutation = useCheckOutAt();
 
   const [currentTime, setCurrentTime] = useState(new Date());
+  const qr = useMemberQrCode(!!athleteId);
+  const pass = qr.data?.data;
+  const validCode = pass && +parseApiDate(pass.expiresAt) > +currentTime ? pass.code : null;
   const [correctionTime, setCorrectionTime] = useState("");
   const [correctionError, setCorrectionError] = useState<string | null>(null);
   const branches: { id: string; name: string }[] = useMemo(() => {
@@ -168,10 +171,16 @@ export default function CheckinPage() {
           </span>
         </div>
 
-        {/* The desk scanner reads the authenticated member id. */}
-        <div className="relative my-2 rounded-2xl border-2 border-primary/60 bg-card p-3 shadow-xl">
-          <QRCodeSVG value={user?.id ?? ""} size={160} level="M" marginSize={1} title="کد عضویت شما" />
+        <div className="my-2 flex min-h-48 min-w-48 items-center justify-center rounded-2xl border border-border bg-card p-3">
+          {validCode ? (
+            <QRCodeSVG value={validCode} size={160} level="M" marginSize={4} title="کد موقت عضویت" />
+          ) : qr.isFetching ? (
+            <span className="text-sm text-muted-foreground">در حال دریافت کد…</span>
+          ) : (
+            <button type="button" className="min-h-11 text-sm text-primary underline underline-offset-4" onClick={() => void qr.refetch()}>دریافت کد تازه</button>
+          )}
         </div>
+        <p className="text-center text-xs text-muted-foreground">کد موقت را در پذیرش نمایش دهید؛ پس از انقضا خودکار تازه می‌شود.</p>
         <div className="text-center">
           <h2 className="text-sm font-semibold text-foreground">{fullName || "ورزشکار"}</h2>
           <p className="mt-0.5 font-sans text-[11px] text-muted-foreground">

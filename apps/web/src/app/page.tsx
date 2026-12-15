@@ -145,7 +145,7 @@ export default function HomePage() {
           <p className="mt-2 text-sm leading-6 text-muted-foreground">حساب شما فعال است. می‌توانی مستقیم به پنل بروی یا با حساب دیگری وارد شوی.</p>
           <div className="mt-6 flex flex-col gap-3">
             <CtaButton asChild className="text-sm"><Link href={panelHref}>ورود به {roleLabel}</Link></CtaButton>
-            <CtaButton variant="ghost" onClick={() => { logout(); router.push("/auth/login"); }} className="text-sm">خروج و ورود با حساب دیگر</CtaButton>
+            <CtaButton variant="ghost" onClick={async () => { if (await logout()) router.push("/auth/login"); }} className="text-sm">خروج و ورود با حساب دیگر</CtaButton>
             <Link href="/auth/login" className="text-xs text-muted-foreground hover:text-foreground">رفتن به صفحه ورود</Link>
           </div>
           <p className="mt-4 text-xs text-muted-foreground">اگر این حساب شما نیست، گزینه خروج را بزن.</p>

@@ -49,7 +49,8 @@ function cameraAvailable(): boolean {
  * No new npm dependencies: detection is the platform API.
  */
 export function QrEntry({ code, onCodeChange, onSubmit, onScan, isPending = false, error }: QrEntryProps) {
-  const [scanning, setScanning] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const detecting = useRef(false);
   const [starting, setStarting] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -70,7 +71,8 @@ export function QrEntry({ code, onCodeChange, onSubmit, onScan, isPending = fals
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
-    setScanning(false);
+    detecting.current = false;
+    setCameraOpen(false);
   }, []);
 
   useEffect(() => stopScan, [stopScan]);
@@ -81,6 +83,7 @@ export function QrEntry({ code, onCodeChange, onSubmit, onScan, isPending = fals
       setScanError("مرورگر شما از اسکن دوربین پشتیبانی نمی‌کند؛ کد را دستی وارد کنید.");
       return;
     }
+    setCameraOpen(true);
     setStarting(true);
     setScanError(null);
     try {
@@ -96,20 +99,22 @@ export function QrEntry({ code, onCodeChange, onSubmit, onScan, isPending = fals
       }
       video.srcObject = stream;
       await video.play();
-      setScanning(true);
       const detector = new Detector({ formats: ["qr_code"] });
       timerRef.current = window.setInterval(async () => {
         const current = videoRef.current;
-        if (!current || current.readyState < 2) return;
+        if (!current || current.readyState < 2 || detecting.current) return;
+        detecting.current = true;
         try {
           const found = await detector.detect(current);
           const value = found.find((b) => b.rawValue?.trim())?.rawValue?.trim();
-          if (value) {
+          if (value && streamRef.current === stream) {
             stopScan();
             onScanRef.current(value);
           }
         } catch {
           /* A single failed frame is not worth interrupting the scan. */
+        } finally {
+          if (streamRef.current === stream) detecting.current = false;
         }
       }, 400);
     } catch {
@@ -131,11 +136,11 @@ export function QrEntry({ code, onCodeChange, onSubmit, onScan, isPending = fals
       >
         <Input
           label="کد عضویت"
-          placeholder="مثلاً 8fa1…"
+          placeholder="شماره موبایل یا کد ملی"
           value={code}
           onChange={(event) => onCodeChange(event.target.value)}
           error={error ?? undefined}
-          hint="کد روی کارت عضویت ورزشکار — همان شناسه کاربری"
+          hint="برای ثبت دستی از شماره موبایل، کد ملی، ایمیل یا شناسهٔ عضو استفاده کنید."
           autoComplete="off"
           inputMode="text"
           dir="ltr"
@@ -148,7 +153,7 @@ export function QrEntry({ code, onCodeChange, onSubmit, onScan, isPending = fals
 
       {supported ? (
         <div className="space-y-3">
-          {!scanning ? (
+          {!cameraOpen ? (
             <Button
               type="button"
               variant="outline"

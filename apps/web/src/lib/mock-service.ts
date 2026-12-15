@@ -1,4 +1,4 @@
-import { sleep } from "./utils";
+import { normalizeDigits, sleep } from "./utils";
 import type {
   User, Branch, MembershipPlan, Membership, Exercise,
   TrainingProgram, Goal, CheckIn, Payment, Notification,
@@ -34,6 +34,30 @@ function findOrThrow<T extends { id: string }>(items: T[], id: string, label: st
   const item = items.find((x) => x.id === id);
   if (!item) throw new Error(`${label} with id ${id} not found`);
   return item;
+}
+
+/**
+ * The member the front desk means by what they typed — id, national code,
+ * phone or email, the same order the server resolves.
+ */
+function findMemberByIdentifier(raw: string): User | null {
+  const value = raw.trim();
+  if (!value) return null;
+  const direct = mockUsers.find((u) => u.id === value);
+  if (direct) return direct;
+  const digits = normalizeDigits(value);
+  const byNationalId = mockUsers.find((u) => u.nationalId && u.nationalId === digits);
+  if (byNationalId) return byNationalId;
+  const phoneDigits = digits.replace(/\D/g, "");
+  if (phoneDigits.length >= 10) {
+    const tail = phoneDigits.slice(-9);
+    const byPhone = mockUsers.find((u) => u.phone.replace(/\D/g, "").endsWith(tail));
+    if (byPhone) return byPhone;
+  }
+  if (value.includes("@")) {
+    return mockUsers.find((u) => u.email.toLowerCase() === value.toLowerCase()) ?? null;
+  }
+  return null;
 }
 
 function nowIso(): string {
@@ -866,11 +890,12 @@ export const mockService = {
   },
 
   // === Check-ins ===
-  async getCheckIns(userId?: string): Promise<PaginatedResponse<CheckIn>> {
+  async getCheckIns(userId?: string, options?: { openOnly?: boolean }): Promise<PaginatedResponse<CheckIn>> {
     await sleep(DELAY);
     closeStaleSessions(userId);
     let data = mockCheckIns;
     if (userId) data = data.filter((c) => c.userId === userId);
+    if (options?.openOnly) data = data.filter((c) => !c.checkOutTime);
     return wrapList(data);
   },
 
@@ -928,19 +953,43 @@ export const mockService = {
   async qrCheckIn(data: { code: string; branchId?: string }): Promise<ApiResponse<CheckIn>> {
     await sleep(DELAY);
     const member = findOrThrow(mockUsers, data.code, "User");
+    return wrap(this.recordCheckIn(member, data.branchId));
+  },
+
+  /** Mirrors `POST /check-ins/desk/check-in`: a typed identifier, not a scan. */
+  async deskCheckIn(data: { code: string; branchId?: string }): Promise<ApiResponse<CheckIn>> {
+    await sleep(DELAY);
+    const member = findMemberByIdentifier(data.code);
+    if (!member || member.role !== "athlete" || member.status !== "active") {
+      throw new Error("Member not found");
+    }
+    return wrap(this.recordCheckIn(member, data.branchId));
+  },
+
+  /** Mirrors `POST /check-ins/desk/lookup`: the preview card's member. */
+  async lookupDeskMember(code: string): Promise<ApiResponse<Pick<User, "id" | "firstName" | "lastName">>> {
+    await sleep(DELAY / 2);
+    const member = findMemberByIdentifier(code);
+    if (!member || member.role !== "athlete" || member.status !== "active") {
+      throw new Error("Member not found");
+    }
+    return wrap({ id: member.id, firstName: member.firstName, lastName: member.lastName });
+  },
+
+  recordCheckIn(member: User, branchId?: string): CheckIn {
     closeStaleSessions(member.id);
     const open = mockCheckIns.find((c) => c.userId === member.id && !c.checkOutTime);
     if (open) throw new Error("این عضو در حال حاضر داخل باشگاه است");
     const checkIn: CheckIn = {
       id: generateId(),
       userId: member.id,
-      branchId: data.branchId ?? mockBranches[0]?.id ?? "",
+      branchId: branchId ?? mockBranches[0]?.id ?? "",
       checkInTime: new Date().toISOString(),
       sessionDeducted: true,
       createdAt: new Date().toISOString(),
     };
     mockCheckIns.push(checkIn);
-    return wrap(checkIn);
+    return checkIn;
   },
 
   // === Readiness ===

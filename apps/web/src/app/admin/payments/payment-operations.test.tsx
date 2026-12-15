@@ -12,13 +12,15 @@ const mocks = vi.hoisted(() => ({ update: vi.fn(), payment: {
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "payment" }) }));
 vi.mock("@/hooks/use-api", () => ({
   usePayment: () => ({ data: { data: mocks.payment } }),
-  usePayments: () => ({ data: { data: [mocks.payment] } }),
+  usePaymentsPage: () => ({ data: { data: [mocks.payment], meta: { total: 1 } } }),
+  usePaymentsSummary: () => ({ data: { data: { completedTotal: 0, pendingTotal: 0, count: 1 } } }),
+  useRevenueTrend: () => ({ data: { data: [] } }),
   useUpdatePayment: () => ({ mutateAsync: mocks.update }),
   useUpdatePaymentStatus: () => ({ mutate: vi.fn() }),
   useCreatePayment: () => ({ mutateAsync: vi.fn() }),
   useUsers: () => ({ data: { data: [] } }), useMemberships: () => ({ data: { data: [] } }),
 }));
-vi.mock("@/components/analytics/Charts", () => ({ RevenueChart: () => null }));
+vi.mock("@/components/analytics/Charts", () => ({ RevenueTrendChart: () => null }));
 
 it.each(["cancelled", "refunded"])("renders a %s payment in its list and detail", (status) => {
   mocks.payment.status = status;

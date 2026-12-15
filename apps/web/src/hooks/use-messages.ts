@@ -17,11 +17,32 @@ import {
   snapshotQueries, restoreQueries, patchListQueries, patchItemQueries,
 } from "./api-source";
 
+/**
+ * Live delivery without a socket.
+ *
+ * The product promise is "talk to your coach", and there is no server push
+ * yet, so the open thread polls. Intervals are deliberate:
+ *
+ * - the open thread every 8s (a reply has to feel like it arrived),
+ * - the conversation list and the unread badge every 20s (cheap, and the
+ *   badge is what makes someone open the thread in the first place).
+ *
+ * `refetchIntervalInBackground` stays false (React Query's default), so a
+ * hidden tab stops polling entirely — a phone left on the messages page must
+ * not drain its battery. Both queries also refetch on focus even though the
+ * provider turns that off globally, because for these two a stale badge is
+ * worse than an extra request.
+ */
+const THREAD_POLL_MS = 8_000;
+const BADGE_POLL_MS = 20_000;
+
 export function useConversations(userId?: string) {
   return useQuery({
     queryKey: Q.conversations(userId),
     queryFn: () => USE_MOCK ? mockService.getConversations(userId || requireUserId()) : api.getConversations(),
     enabled: !!userId || !USE_MOCK,
+    refetchInterval: BADGE_POLL_MS,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -51,6 +72,8 @@ export function useMessages(conversationId?: string) {
     queryKey: Q.messages(conversationId || ""),
     queryFn: () => USE_MOCK ? mockService.getMessages(conversationId || "") : api.getMessages(conversationId || ""),
     enabled: !!conversationId,
+    refetchInterval: THREAD_POLL_MS,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -59,6 +82,8 @@ export function useUnreadMessageCount(userId?: string) {
     queryKey: Q.unreadMessages(userId),
     queryFn: () => USE_MOCK ? mockService.getUnreadMessageCount(userId || requireUserId()) : api.getUnreadMessageCount(),
     enabled: !!userId || !USE_MOCK,
+    refetchInterval: BADGE_POLL_MS,
+    refetchOnWindowFocus: true,
   });
 }
 

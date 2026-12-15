@@ -70,52 +70,23 @@ export default function AthleteDashboard() {
   const completionPercent = calculateProgress(completedExercises, todayExercises.length);
   const membership = dashboardData?.membership;
 
+  // Only the athlete's real exercises are ever playable. This used to fall back
+  // to three invented movements when the day was empty, so a member with no
+  // program could "run a workout" that recorded nothing. The hero above already
+  // states the empty day; the player is not even mounted then.
   const playerRoutine = {
     id: currentProgramId || "daily-program",
-    name: dashboardData?.currentProgram?.name || "برنامه قدرتی بالاتنه و میان‌تنه",
-    exercises: todayExercises.length > 0
-      ? todayExercises.map((e) => ({
-          id: e.id,
-          name: e.exercise?.name || e.id,
-          nameFa: e.exercise?.name,
-          targetMuscle: e.exercise?.muscleGroup || "عضلات هدف",
-          sets: e.sets || 3,
-          reps: e.reps || "10-12",
-          restSecs: e.restSeconds || 60,
-          tips: e.exercise?.tips || "تمرکز روی فرم صحیح حرکت و کنترل فاز منفی",
-        }))
-      : [
-          {
-            id: "e1",
-            name: "Barbell Bench Press",
-            nameFa: "پرس سینه هالتر تخت",
-            targetMuscle: "سینه و پشت بازو",
-            sets: 4,
-            reps: "8-10",
-            restSecs: 90,
-            tips: "کتف‌ها را منقبض کرده و با پاشنه پا ثبات ایجاد کنید.",
-          },
-          {
-            id: "e2",
-            name: "Incline Dumbbell Press",
-            nameFa: "پرس بالاسینه دمبل",
-            targetMuscle: "بالا سینه",
-            sets: 3,
-            reps: "10-12",
-            restSecs: 60,
-            tips: "کنترل کامل فاز منفی حرکت به مدت ۳ ثانیه.",
-          },
-          {
-            id: "e3",
-            name: "Weighted Pull-Ups",
-            nameFa: "بارفیکس با وزنه",
-            targetMuscle: "زیربغل و عضلات پشتی",
-            sets: 4,
-            reps: "6-8",
-            restSecs: 90,
-            tips: "کشش کامل در پایین و هدایت چانه به بالای میله.",
-          },
-        ],
+    name: dashboardData?.currentProgram?.name || "برنامه امروز",
+    exercises: todayExercises.map((e) => ({
+      id: e.id,
+      name: e.exercise?.name || e.id,
+      nameFa: e.exercise?.name,
+      targetMuscle: e.exercise?.muscleGroup || "عضلات هدف",
+      sets: e.sets || 3,
+      reps: e.reps || "10-12",
+      restSecs: e.restSeconds || 60,
+      tips: e.exercise?.tips || "تمرکز روی فرم صحیح حرکت و کنترل فاز منفی",
+    })),
   };
 
   return (
@@ -343,17 +314,20 @@ export default function AthleteDashboard() {
         </div>
       </TwilightCard>
 
-      {/* Interactive Workout Modal */}
-      <GymWorkoutPlayerModal
-        isOpen={isPlayerOpen}
-        routine={playerRoutine}
-        onClose={() => setIsPlayerOpen(false)}
-        onFinishWorkout={() => {
-          // The player only walks through the routine; it records nothing.
-          // The honest CTA is to mark the exercises, which does persist.
-          toast.success("تمرین تمام شد! برای ثبت پیشرفت، حرکات را در همین صفحه علامت بزنید.");
-        }}
-      />
+      {/* Interactive Workout Modal — only mounted when a real routine exists,
+          so no invented exercise can ever reach the player. */}
+      {hasTodayProgram && (
+        <GymWorkoutPlayerModal
+          isOpen={isPlayerOpen}
+          routine={playerRoutine}
+          onClose={() => setIsPlayerOpen(false)}
+          onFinishWorkout={() => {
+            // The player only walks through the routine; it records nothing.
+            // The honest CTA is to mark the exercises, which does persist.
+            toast.success("تمرین تمام شد! برای ثبت پیشرفت، حرکات را در همین صفحه علامت بزنید.");
+          }}
+        />
+      )}
 
       {/* Recovery Breathing Modal */}
       <BreathingModal

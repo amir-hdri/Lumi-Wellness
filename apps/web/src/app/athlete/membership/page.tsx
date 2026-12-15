@@ -17,7 +17,7 @@ import {
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/Select";
 import { Progress } from "@/components/ui/Progress";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/Table";
-import { formatPersianNumber, formatCurrency, formatDate, calculateProgress } from "@/lib/utils";
+import { formatPersianNumber, formatCurrency, formatDate, calculateProgress, normalizeDigits } from "@/lib/utils";
 import { CreditCard, Calendar, Award, CheckCircle, AlertTriangle, Crown, Check, ShieldCheck, RefreshCw, Receipt } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useMemberships, usePayments, useMembershipPlans, useRequestMembershipRenewal, useCreatePayment } from "@/hooks/use-api";
@@ -34,7 +34,7 @@ export default function MembershipPage() {
   const { user } = useAuth();
   const athleteId = user?.id;
 
-  const { data: membershipsData, isLoading: membershipsLoading, isError: membershipsError, error: membershipsErr } = useMemberships();
+  const { data: membershipsData, isLoading: membershipsLoading, isError: membershipsError, error: membershipsErr } = useMemberships(athleteId);
   const { data: paymentsData, isLoading: paymentsLoading, isError: paymentsError, error: paymentsErr } = usePayments(athleteId);
   const { data: plansData, isLoading: plansLoading } = useMembershipPlans();
 
@@ -52,8 +52,7 @@ export default function MembershipPage() {
   const [payDescription, setPayDescription] = useState("");
   const [createdPaymentId, setCreatedPaymentId] = useState<string | null>(null);
 
-  const allMemberships = membershipsData?.data || [];
-  const membership = allMemberships.find((m) => m.userId === user?.id);
+  const membership = membershipsData?.data?.[0];
   const payments = paymentsData?.data || [];
   const plans = plansData?.data || [];
 
@@ -77,8 +76,8 @@ export default function MembershipPage() {
 
   const handleCreatePayment = () => {
     if (!athleteId || !membership) return;
-    const amount = Number(shownPayAmount);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const amount = Number(normalizeDigits(shownPayAmount).trim());
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
       toast.error("مبلغ معتبر وارد کنید");
       return;
     }

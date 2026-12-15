@@ -10,38 +10,25 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState, ErrorDisplay, Loading } from "@/components/ui/DataState";
 import { FadeIn } from "@/components/animations/FadeIn";
 import { QrEntry } from "@/components/checkin/QrEntry";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { USE_MOCK, mockService } from "@/hooks/api-source";
 import {
   useBranches,
   useCheckIns,
   useCheckOut,
   useQrCheckIn,
   useUser,
-  useUsers,
 } from "@/hooks/use-api";
 import { formatDateTime, formatElapsedClock, formatPersianNumber, parseApiDate } from "@/lib/utils";
 import { apiErrorMessage } from "@/components/auth/auth-helpers";
-import type { CheckIn, User } from "@/lib/types";
+import type { CheckIn } from "@/lib/types";
 import { fullName } from "../_components/admin-data";
 import { PageHeader } from "../_components/PageHeader";
 import { Panel } from "../_components/Panel";
 
-function isToday(iso: string): boolean {
-  // API datetimes are naive UTC. Read as local time, the first hours of the
-  // local day fall on yesterday's date in UTC and silently drop out of the
-  // "present today" count.
-  const date = parseApiDate(iso);
-  const now = new Date();
-  return (
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate()
-  );
-}
-
-function memberName(checkIn: CheckIn, byId: Map<string, User>): string {
-  if (checkIn.user) return fullName(checkIn.user) || checkIn.userId;
-  const known = byId.get(checkIn.userId);
-  return known ? fullName(known) || checkIn.userId : checkIn.userId;
+function memberName(checkIn: CheckIn): string {
+  return checkIn.user ? fullName(checkIn.user) || checkIn.userId : checkIn.userId;
 }
 
 export default function DeskPage() {
@@ -57,8 +44,7 @@ export default function DeskPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const checkIns = useCheckIns();
-  const users = useUsers();
+  const checkIns = useCheckIns(undefined, { openOnly: true });
   const branches = useBranches();
   const qrCheckIn = useQrCheckIn();
   const checkOut = useCheckOut();
@@ -71,14 +57,14 @@ export default function DeskPage() {
     const timer = window.setTimeout(() => setPreviewCode(trimmed), 300);
     return () => window.clearTimeout(timer);
   }, [trimmed]);
-  const preview = useUser(previewCode || undefined);
+  const preview = useQuery({
+    queryKey: ["desk-member", previewCode],
+    queryFn: async () => USE_MOCK ? mockService.lookupDeskMember(previewCode) : api.lookupDeskMember(previewCode),
+    enabled: !!previewCode && previewCode === trimmed && !previewCode.startsWith("lumi:"),
+    retry: false,
+    gcTime: 0,
+  });
   const lastMember = useUser(lastCode ?? undefined);
-
-  const byId = useMemo(() => {
-    const map = new Map<string, User>();
-    for (const user of users.data?.data ?? []) map.set(user.id, user);
-    return map;
-  }, [users.data]);
 
   const branchList = useMemo(() => branches.data?.data ?? [], [branches.data]);
   const branchName = useMemo(() => {
@@ -92,27 +78,20 @@ export default function DeskPage() {
     return [...rows].sort((a, b) => +parseApiDate(b.checkInTime) - +parseApiDate(a.checkInTime));
   }, [checkIns.data]);
 
-  const todayCount = useMemo(
-    () => (checkIns.data?.data ?? []).filter((c) => isToday(c.checkInTime)).length,
-    [checkIns.data]
-  );
-
-  function submitCode(value: string) {
+  function submitCode(value: string, scanned = false) {
     const next = value.trim();
     if (!next) {
       setCodeError("کد عضویت را وارد کنید.");
       return;
     }
     setCodeError(null);
-    const known = byId.get(next);
-    const previewName = preview.data?.data && next === previewCode ? fullName(preview.data.data) : "";
-    const name = (known && fullName(known)) || previewName || undefined;
-    qrCheckIn.mutate(next, {
-      onSuccess: () => {
-        setLastCode(next);
+    const previewName = !scanned && preview.data?.data && next === previewCode ? fullName(preview.data.data) : "";
+    qrCheckIn.mutate({ code: next, scanned }, {
+      onSuccess: (result) => {
+        setLastCode(result.data?.userId ?? null);
         setLastAt(new Date().toISOString());
         setCode("");
-        toast.success(name ? `ورود ${name} ثبت شد` : "ورود عضو ثبت شد");
+        toast.success(previewName ? `ورود ${previewName} ثبت شد` : "ورود عضو ثبت شد");
       },
       onError: (err) =>
         toast.error(
@@ -123,7 +102,7 @@ export default function DeskPage() {
 
   function handleCheckout(session: CheckIn) {
     checkOut.mutate(session.id, {
-      onSuccess: () => toast.success(`خروج ${memberName(session, byId)} ثبت شد`),
+      onSuccess: () => toast.success(`خروج ${memberName(session)} ثبت شد`),
       onError: (err) => toast.error(apiErrorMessage(err, "ثبت خروج ناموفق بود")),
     });
   }
@@ -161,10 +140,7 @@ export default function DeskPage() {
               if (codeError) setCodeError(null);
             }}
             onSubmit={() => submitCode(code)}
-            onScan={(value) => {
-              setCode(value);
-              submitCode(value);
-            }}
+            onScan={(value) => submitCode(value, true)}
             isPending={qrCheckIn.isPending}
             error={codeError}
           />
@@ -227,7 +203,6 @@ export default function DeskPage() {
         >
           <p className="sr-only" aria-live="polite">
             {formatPersianNumber(openSessions.length)} جلسه باز
-            {checkIns.data ? ` از ${formatPersianNumber(todayCount)} حضور امروز` : ""}
           </p>
           {checkIns.isLoading ? (
             <Loading message="در حال بارگذاری جلسات…" />
@@ -249,7 +224,7 @@ export default function DeskPage() {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-foreground">
-                      {memberName(session, byId)}
+                      {memberName(session)}
                     </p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       ورود {formatDateTime(session.checkInTime)} · {branchName(session.branchId)}
@@ -263,7 +238,7 @@ export default function DeskPage() {
                     variant="outline"
                     onClick={() => handleCheckout(session)}
                     loading={checkOut.isPending}
-                    aria-label={`ثبت خروج ${memberName(session, byId)}`}
+                    aria-label={`ثبت خروج ${memberName(session)}`}
                   >
                     <LogOut aria-hidden className="h-4 w-4" />
                     ثبت خروج
