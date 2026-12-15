@@ -37,8 +37,10 @@ infrastructure, not product naming, and changing them means a DNS/mail cutover.
   TrainingProgram, ProgramExercise, Goal, CheckIn, Payment, Notification,
   Conversation, Message
 - **Auth:** JWT access/refresh tokens (PyJWT), bcrypt hashing,
-  `require_roles()` dependency; staff-only QR check-in; ownership checks on
-  dashboards
+  `require_roles()` dependency; staff-only check-in — the member's QR is a
+  short-lived HMAC code (`GET /check-ins/qr/code`), and the desk resolves a
+  typed national code, phone or email (`POST /check-ins/desk/lookup`); ownership
+  checks on dashboards
 - **Routers:** auth, users, branches, membership-plans, memberships, exercises,
   training-programs, goals, check-ins, payments, dashboard (incl. analytics),
   notifications, messages, readiness
@@ -57,12 +59,16 @@ infrastructure, not product naming, and changing them means a DNS/mail cutover.
   imported `mock-service` (fetched only when `NEXT_PUBLIC_USE_MOCKS=true`) and a
   lazy axios facade (`src/lib/api.ts` → dynamic `import("./api-client")`), so
   `axios` stays out of the critical chain of public routes
-- **Auth:** `AuthProvider` (localStorage JWT + refresh) and `RequireAuth` route
-  guard on all portals; the marketing page (`/`) is intentionally *not* gated on
-  auth state so the hero paints with the first paint
+- **Auth:** the browser session is two httpOnly cookies set by the same-origin
+  bridge (`src/app/api/v1/[...path]/route.ts` → `app/api/v1/<path>` on the
+  backend) — the access and refresh tokens never reach browser JS, and the only
+  value in storage is a `{id, role, firstName, lastName, branchId, status}` hint
+  that is never trusted for authorisation. `RequireAuth` guards every portal;
+  the marketing page (`/`) is intentionally *not* gated on auth state so the
+  hero paints with the first paint
 - **UI:** Radix UI primitives, framer-motion, lucide-react, recharts (behind
   `React.lazy` with a fixed-height skeleton, so charts cost no layout shift),
-  sonner toasts, react-hook-form + **zod 3**
+  sonner toasts, react-hook-form + **zod 4**
 - **Activity capsule chart:** the member's own weekly volume is a bespoke SVG
   component (`components/twilight/CapsuleChart.tsx`) — capsules on a visible
   `--muted` track over the last 7 **active** days (days with a session), scaled
@@ -229,10 +235,42 @@ image.
 
 ## Known limitations
 
-- **Signing out revokes the session server-side.** `POST /auth/logout` takes the
+- **The browser session is httpOnly cookies, not a stored token.** The Next.js
+  route handler at `/api/v1/[...path]` forwards the call to the API and keeps
+  the access/refresh pair in `httpOnly` cookies (`__Host-lumi-access` /
+  `__Host-lumi-refresh` on HTTPS; `lumi-access` / `lumi-refresh` on plain
+  http loopback). A mutation must carry the same-origin `X-Lumi-Browser: 1`
+  header and an exact `Origin`, which is the CSRF guard; a cross-site read is
+  refused by `Sec-Fetch-Site`. Pages that call `/api/v1/*` are dynamic
+  (server-rendered per request) because the CSP is built with a fresh nonce.
+  `NEXT_PUBLIC_API_URL` is still the origin the bridge forwards to and what
+  `next build` bakes in — the browser never talks to it directly.
+- **The member QR is signed and expires after two minutes.**
+  `GET /check-ins/qr/code` (athlete only) returns a `lumi:<userId>:<unix>:<hmac>`
+  code plus `expiresAt`, `Cache-Control: no-store`. `POST /check-ins/qr/check-in`
+  refuses a raw user id or a tampered/expired code with 400 — a screenshot
+  dies within minutes instead of checking someone in forever. The reception
+  desk types an identifier instead (`POST /check-ins/desk/lookup` /
+  `desk/check-in`: id, national code, phone or email) and gets the member id.
+- **Ledger totals are aggregated in SQL.** `GET /payments/summary` (staff)
+  returns `completedTotal`, `pendingTotal`, `totalAmount` and `count`; the
+  payments directory asks for one server page (`page`, `page_size`, `status`,
+  `method`) instead of downloading the whole ledger to sum and page it in the
+  browser. `GET /check-ins?open_only=true` is the same idea for the desk's
+  open sessions.
+- **Signing out revokes the whole account.** `POST /auth/logout` takes the
   refresh token being dropped and bumps the account's `token_version`, so every
   access/refresh token issued before it stops validating (one logout signs the
-  account out everywhere). A logout sent without a token is a no-op.
+  account out on every device — the header menu says «خروج از همه دستگاه‌ها»).
+  It only bumps when the presented token still matches the session stamp, so a
+  stale token cannot sign the owner out. A logout sent without a token is a
+  no-op.
+- **Login throttling has two ceilings.** Per-IP (`LOGIN_RATE_LIMIT`, default 5
+  per minute, plus `TRUST_PROXY` for `X-Forwarded-For`) and per-account
+  (`LOGIN_RATE_LIMIT_ACCOUNT`, default 15 per minute, keyed on the typed
+  identifier so many addresses cannot spray one account). The store is
+  in-process — a multi-replica deployment needs a shared store — and its
+  buckets are swept periodically, not only for the identifier being checked.
 - **Deleting an account with history is refused (409).** Accounts with payments,
   training programs or messages must be deactivated (`PATCH /users/{id}/status`)
   instead, so the financial and shared records keep their owner.
@@ -266,7 +304,8 @@ spec is recorded under `## Deviations` in
 | `TRUST_PROXY` | backend | `false` (honor `X-Forwarded-For` for rate limiting) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | backend | 30 |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | backend | 7 |
-| `LOGIN_RATE_LIMIT` | backend | per-IP login attempt ceiling |
+| `LOGIN_RATE_LIMIT` | backend | `5` — per-IP login attempts per minute |
+| `LOGIN_RATE_LIMIT_ACCOUNT` | backend | `15` — per-account attempts per minute (keyed on the typed identifier) |
 | `SEED_ADMIN_PASSWORD` | backend | `admin123` |
 | `SEED_RECEPTIONIST_PASSWORD` | backend | `reception123` |
 | `SEED_COACH_PASSWORD` | backend | `coach123` |
@@ -274,6 +313,9 @@ spec is recorded under `## Deviations` in
 | `NEXT_PUBLIC_API_URL` | apps/web | `http://localhost:8000` |
 | `NEXT_PUBLIC_USE_MOCKS` | apps/web | unset (real API) |
 | `NEXT_PUBLIC_APP_URL` | apps/web | `https://gymapp.ir` (metadata base) |
+| `API_INTERNAL_URL` | apps/web | origin the `/api/v1` bridge forwards to (falls back to `NEXT_PUBLIC_API_URL`) |
+| `BROWSER_SESSION_ORIGIN` | apps/web | exact `Origin` the bridge accepts for mutations (default: the request `Host` over its own scheme) |
+| `API_FORWARD_CLIENT_IP` | apps/web | unset — `true` forwards `X-Forwarded-For` to the API (pair it with `TRUST_PROXY`) |
 | `CORS_ORIGINS` | backend | `http://localhost:3000` (comma-separated allow-list) |
 | `CORS_ALLOW_ORIGIN_REGEX` | backend | unset (regex for Vercel preview origins) |
 

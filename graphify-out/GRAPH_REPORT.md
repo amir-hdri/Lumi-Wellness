@@ -1,91 +1,91 @@
-# Graph Report - Lumi-Wellness  (2026-11-28)
+# Graph Report - Lumi-Wellness  (2026-12-16)
 
 ## Corpus Check
-- 427 files · ~251,390 words
+- 381 files · ~278,828 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 20 file(s) not represented in the graph (top: (none) 6, .woff2 4, .ttf 3)
+- Unclassified: 21 file(s) not represented in the graph (top: (none) 7, .woff2 4, .ttf 3)
 
 ## Summary
-- 3318 nodes · 9726 edges · 214 communities (151 shown, 63 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 370 edges (avg confidence: 0.94)
-- Token cost: 13,005 input · 1,632 output
+- 3505 nodes · 10333 edges · 209 communities (142 shown, 67 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 422 edges (avg confidence: 0.94)
+- Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d71ad8c7`
+- Built from commit: `5c63cacc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - API contract and privileges
 - Portal data and formatting
-- coaches/[id]/page.tsx
+- react
 - Directories and activity navigation
 - routers/auth.py
 - athletes/[id]/page.tsx
 - Authentication and role enforcement
 - Landing artwork and workout overlays
 - API schema validation
-- Authentication and onboarding forms
+- checkins.py
 - Development demo fixtures
 - Full stack audit evidence
 - Membership editing forms
-- schemas.py
-- Program and goal form controls
+- models.py
+- utils.ts
 - Monorepo workspace commands
-- Membership approval lifecycle
-- Athlete detail coaching workflows
+- NewUserForm.tsx
+- test_audit_hardening.py
 - Workout and notification state
 - Motion and activity capsules
-- Backend Fixes tests
+- success_response
 - training_programs.py
 - Button
 - DockNav.tsx
 - Security tests
-- Shared API data types
-- goals/[id]/page.tsx
+- formatPersianNumber
+- seed.py
 - Analytics chart rendering
 - Web testing dependencies
-- Authz Fixes tests
+- admin/notifications/page.tsx
 - with
 - Account form validation
 - Nav.Spec browser tests
 - success_response
-- users.py
-- Continuous integration verification
-- User experience laws
-- Dashboard and attendance responses
+- Input
+- coaches/[id]/page.tsx
+- ChartsImpl.tsx
+- apiErrorMessage
 - Development fixture seeding
-- main.py
+- schemas.py
 - Project operations guidance
 - Membership editing forms
 - User
 - Identity and message mutations
 - TypeScript workspace configuration
 - Portal dashboard metrics
-- API contract regression tests
-- Operational analytics queries
-- Live Project State
+- attendance_trend
+- PaymentSheets.tsx
+- project.yml
 - Analytics and branch tests
 - Financial record persistence
 - Shared design rules
 - UI audit and validation
-- Design System v2 Coordination Specification
-- Approved UI upgrade plan
+- normalizeDigits
+- PortalLayout.tsx
 - bootstrap_admin.py
-- Session caches and analytics
-- coach/programs/[id]/page.tsx
+- test_session_hardening.py
+- test_checkin_workflow.py
 - Approved Lumi UI Upgrade Design
-- app/layout.tsx
-- Exercise metadata and forms
-- Route Coverage tests
-- Turbo workspace build tasks
+- _use-target.ts
+- test_national_id.py
+- MessagesPage
+- AuthProvider.tsx
 - Accessibility and WCAG principles
-- UserAdminSheets.tsx
+- Performance and UX Audit
 - tasks
 - Shared API data types
 - next.config.mjs
-- Agent synchronization tooling
-- Response and account routing
+- [...path]/route.ts
+- motion.ts
 - Membership plan permissions
 - Backend dependency versions
 - Contract tests
@@ -93,7 +93,7 @@
 - Typography Principles
 - Multi Agent Session History
 - _meta.ts
-- Skeleton UI behavior
+- Settings
 - Goal metadata and contracts
 - Conversation access regression tests
 - Password reset lifecycle tests
@@ -101,7 +101,7 @@
 - _register
 - Paginated API list loading
 - Conftest tests
-- Audit Regressions tests
+- providers.tsx
 - Goal
 - Accessible interaction principles
 - Persistent portal messages
@@ -117,24 +117,25 @@
 - Review Focus
 - Jalali attendance calendar
 - Dual Theme Design Preview
-- Private PWA cache rules
+- RequestLoggingMiddleware
 - Coach programs editing
-- Historical Apple Fitness Design Direction
+- proxy.ts
 - Runtime and seed configuration
 - Reserved shared package planning
 - Activity capsule design rules
 - Security headers and caching
+- Offline recovery controls
 - Portal notification badges
 - MessagesPage
 - Desktop light exercise library
 - useNotifications
 - Mobile light exercise library
 - Desktop dark goal editor
-- Desktop light goal editor
+- health/route.ts
 - Mobile dark goal editor
 - Mobile light exercise library
 - Desktop dark landing hero
-- Desktop light athlete goal editor
+- ScenicBackground.tsx
 - Mobile dark landing hero
 - Mobile light landing hero
 - Earlier dark landing screenshot
@@ -154,8 +155,8 @@
 - Not Found source relationships
 - Playfair Display license obligations
 - Shared portal UI primitives
-- Shared portal UI primitives
-- Vercel build configuration
+- ScenicCourseBackground.tsx
+- test_notification_broadcast_expiring_audience_only_reaches_ending_terms
 - Unhandled application error responses
 - Light activity capsule screenshot
 - vercel.json
@@ -163,15 +164,10 @@
 - Peach Lumi logo identity
 - Transparent Lumi logo identity
 - Capsule chart dark screenshot
-- Lumi social preview identity
-- Vazirmatn font license obligations
+- StatTile.tsx
 - Jakarta Sans license obligations
-- Route titles and tests
 - Touch icon 152 identity
 - Touch icon 167 identity
-- Touch icon 180 identity
-- Outlined favicon identity
-- PWA icon 192 identity
 - PWA icon 512 identity
 - Dark Lumi logo identity
 - White Lumi logo outline
@@ -189,14 +185,14 @@
 - Conversation message data models
 - Membership derived field exclusions
 - Postcss Config build configuration
+- test_existing_dashboard_routes_not_shadowed
+- test_notification_delete_is_scoped_to_its_owner
+- test_revenue_series_shape_and_roles
+- test_checkout_at_an_explicit_time
 - Browser pointer test shims
 - Browser pointer test shims
-- Browser pointer test shims
-- Browser pointer test shims
-- Browser pointer test shims
-- Browser pointer test shims
-- Browser pointer test shims
-- Browser pointer test shims
+- test_payment_status_patch_still_works
+- test_program_exercise_add_update_remove
 - Browser pointer test shims
 - Browser pointer test shims
 - Browser pointer test shims
@@ -213,15 +209,15 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 164 edges
-2. `API Contract v2` - 137 edges
+2. `API Contract v2` - 138 edges
 3. `Button` - 136 edges
-4. `react` - 123 edges
-5. `formatPersianNumber()` - 115 edges
-6. `User` - 103 edges
-7. `success_response()` - 103 edges
-8. `lucide-react` - 99 edges
-9. `ApiClient` - 98 edges
-10. `error_response()` - 89 edges
+4. `User` - 135 edges
+5. `react` - 125 edges
+6. `formatPersianNumber()` - 121 edges
+7. `success_response()` - 106 edges
+8. `ApiClient` - 100 edges
+9. `lucide-react` - 99 edges
+10. `error_response()` - 91 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Surprises & Discoveries` --references--> `revenue_data()`  [INFERRED]
@@ -230,10 +226,10 @@
   docs/workout-card/REVIEW.md → apps/web/src/components/twilight/controls.tsx
 - `Dated Final Engineering Report` --references--> `API Contract v2`  [EXTRACTED]
   FINAL_REPORT.md → docs/API_CONTRACT_V2.md
-- `Login Page` --calls--> `Auth Router`  [INFERRED]
-  .context/SESSION_LOG.md → README.md
-- `check_in()` --uses--> `Branch`  [INFERRED]
-  backend/app/routers/checkins.py → backend/app/models.py
+- `Lumi Wellness README` --references--> `API Contract v2`  [EXTRACTED]
+  README.md → docs/API_CONTRACT_V2.md
+- `Lumi Wellness README` --references--> `Fullstack Audit November 6`  [EXTRACTED]
+  README.md → docs/FULLSTACK_AUDIT_2026-11-06.md
 
 ## Import Cycles
 - None detected.
@@ -248,7 +244,7 @@
 - **Lumi Wellness Portals** — apps_web_athlete, apps_web_coach, apps_web_admin [EXTRACTED 1.00]
 - **Workout Tracking User Interface** — docs_workout_exercises_dark_mobile_player, docs_workout_exercises_light_desktop_page, docs_workout_exercises_light_desktop_player [EXTRACTED 1.00]
 
-## Communities (214 total, 63 thin omitted)
+## Communities (209 total, 67 thin omitted)
 
 ### Community 0 - "API contract and privileges"
 Cohesion: 0.02
@@ -256,87 +252,87 @@ Nodes (120): Account creation role and password policy, Account status role rest
 
 ### Community 1 - "Portal data and formatting"
 Cohesion: 0.07
-Nodes (80): CoachesPage(), SortState, USER_STATUS, Panel(), PanelProps, QueryState(), QueryStateProps, SearchField() (+72 more)
+Nodes (69): SortState, Panel(), PanelProps, QueryState(), QueryStateProps, SearchField(), SearchFieldProps, SortableHead() (+61 more)
 
-### Community 2 - "coaches/[id]/page.tsx"
-Cohesion: 0.09
-Nodes (79): CoachProfilePage(), NewCoachPage(), PAYMENT_STATUS, StaffAccounts(), InfoRow(), MemberProfilePage(), NewMemberPage(), audienceLabel() (+71 more)
+### Community 2 - "react"
+Cohesion: 0.07
+Nodes (47): NewCoachPage(), NewMemberPage(), weekDays, diffColors, diffLabels, NewGoalPage(), statusConfig, StatusFilter (+39 more)
 
 ### Community 3 - "Directories and activity navigation"
 Cohesion: 0.05
-Nodes (5): ApiClient, ApiResponse, CheckIn, MembershipPlan, Payment
+Nodes (6): ApiClient, MembershipIntake, ApiResponse, CheckIn, MembershipPlan, Payment
 
 ### Community 4 - "routers/auth.py"
 Cohesion: 0.04
-Nodes (68): browserslist, dependencies, class-variance-authority@^0.7.1, clsx@^2.1.1, date-fns@^4.4.0, framer-motion@^12.42.2, @hookform/resolvers@^5.4.0, lucide-react@^1.26.0 (+60 more)
+Nodes (63): browserslist, dependencies, class-variance-authority@^0.7.1, clsx@^2.1.1, date-fns@^4.4.0, @hookform/resolvers@^5.4.0, lucide-react@^1.26.0, next@^16.3.0 (+55 more)
 
 ### Community 5 - "athletes/[id]/page.tsx"
-Cohesion: 0.08
-Nodes (30): check_login_rate_limit(), create_access_token(), create_refresh_token(), decode_token(), generate_reset_token(), get_client_ip(), get_current_user(), get_optional_user() (+22 more)
+Cohesion: 0.06
+Nodes (41): check_login_rate_limit(), create_access_token(), create_member_qr(), create_refresh_token(), decode_token(), generate_reset_token(), get_client_ip(), get_current_user() (+33 more)
 
 ### Community 6 - "Authentication and role enforcement"
-Cohesion: 0.11
-Nodes (39): ConfirmDialog(), ConfirmDialogProps, GoalDetailPage(), statuses, MembershipPage(), PAYMENT_METHODS, getRelativeTime(), NotificationsPage() (+31 more)
+Cohesion: 0.13
+Nodes (35): ConfirmDialog(), ConfirmDialogProps, GoalDetailPage(), statuses, MembershipPage(), PAYMENT_METHODS, getRelativeTime(), NotificationsPage() (+27 more)
 
 ### Community 7 - "Landing artwork and workout overlays"
-Cohesion: 0.07
-Nodes (41): ATTENDANCE_BY_WEEKDAY, CHECK_INS_BY_HOUR, clamp(), createAthleteActivity(), createAttendanceTrend(), createMockNotifications(), createMockPrograms(), createPeakHours() (+33 more)
+Cohesion: 0.06
+Nodes (42): ATTENDANCE_BY_WEEKDAY, CHECK_INS_BY_HOUR, clamp(), createAthleteActivity(), createAttendanceTrend(), createMockNotifications(), createMockPrograms(), createPeakHours() (+34 more)
 
 ### Community 8 - "API schema validation"
 Cohesion: 0.04
 Nodes (49): Alembic temporary-database lifecycle, Atomic account and real form saves, Atomic identity validation, Audit scope and evidence boundary, Coach program workflow, Coach roster goals and messages, Cross-database FK migration work, Current browser landmarks tests (+41 more)
 
-### Community 9 - "Authentication and onboarding forms"
-Cohesion: 0.07
-Nodes (29): CheckIn, check_in(), check_out(), check_out_post(), list_checkins(), qr_check_in(), void_check_in(), CheckInCreate (+21 more)
+### Community 9 - "checkins.py"
+Cohesion: 0.13
+Nodes (22): resolve_member_qr(), CheckIn, _capped_checkout(), check_in(), check_out(), check_out_post(), close_stale_sessions(), desk_check_in() (+14 more)
 
 ### Community 10 - "Development demo fixtures"
-Cohesion: 0.06
-Nodes (36): _auth(), client(), _isolate_rate_limiter(), _login(), seeded(), tokens(), _authz(), _clear_rate_limits() (+28 more)
+Cohesion: 0.10
+Nodes (26): _authz(), _clear_rate_limits(), client(), _complete(), _email(), goals(), ids(), _admin_create() (+18 more)
 
 ### Community 11 - "Full stack audit evidence"
 Cohesion: 0.05
-Nodes (49): dependencies, @hookform/resolvers@^5.4.0, @radix-ui/react-avatar@^1.2.4, @radix-ui/react-checkbox@^1.3.9, @radix-ui/react-dialog@^1.1.21, @radix-ui/react-dropdown-menu@^2.1.22, @radix-ui/react-label@^2.1.13, @radix-ui/react-popover@^1.1.21 (+41 more)
+Nodes (51): dependencies, @hookform/resolvers@^5.4.0, @radix-ui/react-avatar@^1.2.4, @radix-ui/react-checkbox@^1.3.9, @radix-ui/react-dialog@^1.1.21, @radix-ui/react-dropdown-menu@^2.1.22, @radix-ui/react-label@^2.1.13, @radix-ui/react-popover@^1.1.21 (+43 more)
 
 ### Community 12 - "Membership editing forms"
-Cohesion: 0.06
-Nodes (30): Settings, _shift_months(), _authz(), _clear_rate_limits(), client(), _email(), _ensure_checked_out(), ids() (+22 more)
+Cohesion: 0.07
+Nodes (28): _shift_months(), _authz(), _clear_rate_limits(), client(), _email(), _ensure_checked_out(), ids(), _login() (+20 more)
 
-### Community 13 - "schemas.py"
-Cohesion: 0.09
-Nodes (17): reset_and_seed_clean(), health(), lifespan(), ready(), root(), check_database(), _attendance_plan(), _ensure() (+9 more)
+### Community 13 - "models.py"
+Cohesion: 0.04
+Nodes (29): require_roles(), _enable_sqlite_foreign_keys(), get_db(), global_exception_handler(), health(), lifespan(), ready(), root() (+21 more)
 
-### Community 14 - "Program and goal form controls"
+### Community 14 - "utils.ts"
 Cohesion: 0.09
-Nodes (37): CheckInsPage(), handleCheckout(), handleVoid(), currentTimeInput(), errorMessage(), isToday(), resolveName(), STATUS_FILTERS (+29 more)
+Nodes (33): fullName(), PageHeader(), PageHeaderProps, DeskPage(), handleCheckout(), submitCode(), memberName(), CheckinPage() (+25 more)
 
 ### Community 15 - "Monorepo workspace commands"
-Cohesion: 0.05
-Nodes (30): Below fold content visibility, Historical primary-solid contrast, Lazy client graph slimming, Lighthouse production method, Measured P2 performance roadmap, October Lighthouse remeasurement, Performance and UX Audit, Responsive UX followups (+22 more)
+Cohesion: 0.06
+Nodes (21): Accent theme inversion, Calm meditation visual language, Canonical monorepo unification, Daily revenue and explicit checkout, Dated Final Engineering Report, Dated Lighthouse improvements, Deliberate capability omissions, Dense analytics series (+13 more)
 
-### Community 16 - "Membership approval lifecycle"
+### Community 16 - "NewUserForm.tsx"
 Cohesion: 0.12
-Nodes (28): NewUserForm(), UserEditForm(), categories, clearGoalDraft(), goalDraftKey(), GoalForm(), GoalFormPatch, schema (+20 more)
+Nodes (31): NewUserForm(), AthleteFormData, athleteSchema, NewAthletePage(), choose(), fillProgram(), m, PASSWORD_HINT (+23 more)
 
-### Community 17 - "Athlete detail coaching workflows"
-Cohesion: 0.07
-Nodes (25): DEFAULT_NOTIF_PREFS, escapeCsvCell(), loadNotifPrefs(), NotifPrefs, PasswordFormValues, passwordSchema, PortalProfile(), downloadHistory() (+17 more)
+### Community 17 - "test_audit_hardening.py"
+Cohesion: 0.06
+Nodes (35): _auth(), client(), _isolate_rate_limiter(), _login(), max_workout_hours(), seeded(), tokens(), _authz() (+27 more)
 
 ### Community 18 - "Workout and notification state"
-Cohesion: 0.09
-Nodes (22): member, mocks, mocks, goal, mocks, mocks, mocks, ControlledRow() (+14 more)
+Cohesion: 0.08
+Nodes (23): member, mocks, mocks, goal, mocks, mocks, mocks, ControlledRow() (+15 more)
 
 ### Community 19 - "Motion and activity capsules"
 Cohesion: 0.08
 Nodes (21): _authz(), _branch_id(), _clear_rate_limits(), client(), _email(), ids(), _login(), _pin_rate_limit() (+13 more)
 
-### Community 20 - "Backend Fixes tests"
-Cohesion: 0.16
-Nodes (25): Branch, Membership, error_response(), success_response(), create_branch(), delete_branch(), get_branch(), list_branches() (+17 more)
+### Community 20 - "success_response"
+Cohesion: 0.12
+Nodes (32): Membership, MembershipPlan, Notification, error_response(), success_response(), membership_distribution(), delete_branch(), get_branch() (+24 more)
 
 ### Community 21 - "training_programs.py"
-Cohesion: 0.13
-Nodes (31): GoalCreateSheet(), CloneFields(), CloneFormValues, CloneProgramSheet(), CloneProgramValues, cloneSchema, GoalFields(), GoalFormValues (+23 more)
+Cohesion: 0.10
+Nodes (40): EditPaymentSheet(), NewPaymentSheet(), GoalCreateSheet(), CloneFields(), CloneFormValues, CloneProgramSheet(), CloneProgramSheetProps, CloneProgramValues (+32 more)
 
 ### Community 22 - "Button"
 Cohesion: 0.08
@@ -347,28 +343,28 @@ Cohesion: 0.07
 Nodes (36): env, runs-on, steps, runs-on, steps, DATABASE_URL, E2E_PYTHON, NEXT_PUBLIC_API_URL (+28 more)
 
 ### Community 24 - "Security tests"
-Cohesion: 0.09
-Nodes (24): axios@^1.18.1, WorkoutExerciseRowProps, ProgramExerciseRowProps, ProgramExerciseSheetProps, api, API_BASE_URL, AthleteActivityPoint, AthleteDashboardData (+16 more)
+Cohesion: 0.08
+Nodes (24): axios@^1.18.1, WorkoutExerciseRowProps, ProgramExerciseRowProps, ProgramExerciseSheetProps, api, AthleteActivityPoint, AthleteDashboardData, AttendanceTrendPoint (+16 more)
 
-### Community 25 - "Shared API data types"
-Cohesion: 0.09
-Nodes (28): labelFor(), READINESS_STATES, ReadinessWidget(), STATE_DOT, MILESTONES, READINESS_DOT, READINESS_LABELS, READINESS_STATES (+20 more)
+### Community 25 - "formatPersianNumber"
+Cohesion: 0.08
+Nodes (50): persianFigure(), StatCard(), StatCardProps, labelFor(), READINESS_STATES, ReadinessWidget(), STATE_DOT, HistoryPage() (+42 more)
 
-### Community 26 - "goals/[id]/page.tsx"
-Cohesion: 0.09
-Nodes (13): Payment, create_payment(), get_payment(), list_payments(), update_payment(), update_payment_status(), PaymentCreate, PaymentResponse (+5 more)
+### Community 26 - "seed.py"
+Cohesion: 0.14
+Nodes (14): reset_and_seed_clean(), Branch, _attendance_plan(), _ensure(), _ensure_branch(), _ensure_exercise(), _ensure_plan(), _ensure_user() (+6 more)
 
 ### Community 27 - "Analytics chart rendering"
-Cohesion: 0.13
-Nodes (26): BLUSH_BADGE, MEMBER_PROGRESS_FILL, AthleteDetailPage(), goalCategoryOptions, goalCreateSchema, GoalCreateValues, membershipRank(), membershipStatusConfig (+18 more)
+Cohesion: 0.12
+Nodes (44): CoachProfilePage(), StaffAccounts(), InfoRow(), MemberProfilePage(), AdminProfilePage(), StaffStats(), CalendarPage(), ExerciseDetailPage() (+36 more)
 
 ### Community 28 - "Web testing dependencies"
 Cohesion: 0.10
-Nodes (32): AthleteActivityChart(), AthleteActivityChartLazy, AthleteActivityChartProps, AthleteProgressChart(), AthleteProgressChartLazy, AthleteProgressChartProps, AttendanceTrendChart(), AttendanceTrendChartLazy (+24 more)
+Nodes (35): AdminDashboard(), AthleteActivityChart(), AthleteActivityChartLazy, AthleteActivityChartProps, AthleteProgressChart(), AthleteProgressChartLazy, AthleteProgressChartProps, AttendanceTrendChart() (+27 more)
 
-### Community 29 - "Authz Fixes tests"
-Cohesion: 0.11
-Nodes (13): MembershipPlan, _utcnow_naive(), create_plan(), delete_plan(), get_plan(), list_plans(), update_plan(), MembershipPlanCreate (+5 more)
+### Community 29 - "admin/notifications/page.tsx"
+Cohesion: 0.10
+Nodes (32): BadgeVariant, LabelledVariant, MEMBERSHIP_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, SortDir, USER_ROLE, audienceLabel() (+24 more)
 
 ### Community 30 - "with"
 Cohesion: 0.07
@@ -379,132 +375,128 @@ Cohesion: 0.06
 Nodes (31): devDependencies, autoprefixer@^10.5.4, eslint@^10.8.1, eslint-config-next@^16.3.8, @eslint/eslintrc@^3.2.0, jsdom@^29.1.1, @playwright/test@^1.63.0, postcss@^8.5.22 (+23 more)
 
 ### Community 32 - "Nav.Spec browser tests"
-Cohesion: 0.20
-Nodes (21): Conversation, Message, User, _conversation_payload(), create_conversation(), get_conversation(), _is_participant(), _last_message() (+13 more)
+Cohesion: 0.18
+Nodes (22): Conversation, Message, User, _conversation_payload(), create_conversation(), get_conversation(), _is_participant(), _last_message() (+14 more)
 
-### Community 34 - "users.py"
-Cohesion: 0.10
-Nodes (25): MembershipApproval(), UserEditSheet(), BranchForm(), onSubmit(), BranchFormData, branchSchema, SettingsRow(), registerSchema (+17 more)
+### Community 34 - "Input"
+Cohesion: 0.08
+Nodes (27): MembershipApproval(), UserPasswordForm(), categories, clearGoalDraft(), goalDraftKey(), GoalForm(), GoalFormPatch, schema (+19 more)
 
-### Community 35 - "Continuous integration verification"
-Cohesion: 0.13
-Nodes (27): AssignProgramFormData, assignProgramSchema, AssignProgramSheet(), FREQUENCY_OPTIONS, InfoRow(), programStatusConfig, toIsoDate(), Field() (+19 more)
+### Community 35 - "coaches/[id]/page.tsx"
+Cohesion: 0.09
+Nodes (42): AssignProgramFormData, assignProgramSchema, AssignProgramSheet(), FREQUENCY_OPTIONS, InfoRow(), programStatusConfig, toIsoDate(), dateInputOf() (+34 more)
 
-### Community 36 - "User experience laws"
-Cohesion: 0.13
-Nodes (25): persianFigure(), StatCard(), StatCardProps, durationLabel(), PlanFormData, PlansPage(), AthleteActivityChart(), AthleteProgressChart() (+17 more)
+### Community 36 - "ChartsImpl.tsx"
+Cohesion: 0.23
+Nodes (16): AthleteActivityChart(), AthleteProgressChart(), AttendanceTrendChart(), chartDate(), CoachAthlete, dayFormatter, EmptyChart(), MembershipDistributionChart() (+8 more)
 
-### Community 37 - "Dashboard and attendance responses"
-Cohesion: 0.12
-Nodes (23): ForgotFormData, ForgotPasswordPage(), requestLink(), forgotSchema, experienceLabels, goalLabels, OnboardingFormData, OnboardingPage() (+15 more)
+### Community 37 - "apiErrorMessage"
+Cohesion: 0.07
+Nodes (51): useUnfreezeMembershipAction(), BranchForm(), onSubmit(), BranchFormData, branchSchema, SettingsPage(), SettingsRow(), ForgotFormData (+43 more)
 
 ### Community 38 - "Development fixture seeding"
-Cohesion: 0.15
-Nodes (11): Goal, _check_goal_assignment(), create_goal(), delete_goal(), get_goal(), list_goals(), update_goal(), update_goal_progress() (+3 more)
+Cohesion: 0.11
+Nodes (19): Goal, athlete_dashboard(), coach_dashboard(), _compute_streaks(), dashboard_stats(), _program_to_dict(), revenue_data(), _utcnow_naive() (+11 more)
 
-### Community 39 - "main.py"
-Cohesion: 0.21
-Nodes (20): ProgramExercise, TrainingProgram, add_exercise_to_program(), complete_exercise(), create_program(), delete_program(), get_program(), list_programs() (+12 more)
+### Community 39 - "schemas.py"
+Cohesion: 0.05
+Nodes (47): ProgramExercise, TrainingProgram, athlete_activity(), create_branch(), update_branch(), add_exercise_to_program(), complete_exercise(), create_program() (+39 more)
 
 ### Community 40 - "Project operations guidance"
 Cohesion: 0.08
 Nodes (11): Backend verification rerun before PR, Final graph publication destination and baseline distinction, Historical local Graphify orientation evidence, Independent review and regression corrections, Operational and physical-device evidence limits, Previous fullstack continuity, Published branch and PR 22, Reported final automated verification (+3 more)
 
 ### Community 41 - "Membership editing forms"
-Cohesion: 0.13
-Nodes (19): loadMockService(), MockService, mockService, MockServiceKeys, Q, QuerySnapshot, USE_MOCK, useAthleteActivity() (+11 more)
+Cohesion: 0.18
+Nodes (14): loadMockService(), MockService, mockService, MockServiceKeys, Q, QuerySnapshot, USE_MOCK, useAthleteActivity() (+6 more)
 
 ### Community 42 - "User"
 Cohesion: 0.08
 Nodes (24): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+16 more)
 
 ### Community 43 - "Identity and message mutations"
-Cohesion: 0.16
-Nodes (11): main(), change_password(), create_user(), delete_user(), get_user(), list_users(), update_user(), update_user_role() (+3 more)
+Cohesion: 0.11
+Nodes (17): hash_password(), main(), check_database(), profile(), change_password(), create_user(), delete_user(), get_user() (+9 more)
 
 ### Community 44 - "TypeScript workspace configuration"
 Cohesion: 0.09
 Nodes (4): _iso(), test_goal_delete_rejects_unrelated_athlete(), test_goal_update_and_delete(), test_membership_plan_soft_delete_when_referenced()
 
 ### Community 45 - "Portal dashboard metrics"
-Cohesion: 0.13
-Nodes (18): applyGoalProgress(), invalidateMembership(), markExercise(), useChangePassword(), useCreateMembership(), useCreateMembershipPlan(), useDeleteBranch(), useFreezeMembership() (+10 more)
+Cohesion: 0.14
+Nodes (22): currentUserId(), requireUserId(), applyGoalProgress(), invalidateMembership(), markExercise(), useChangePassword(), useCreateMembershipPlan(), useFreezeMembership() (+14 more)
 
-### Community 46 - "API contract regression tests"
-Cohesion: 0.18
-Nodes (15): athlete_activity(), attendance_trend(), _day_buckets(), _day_window(), membership_distribution(), _month_buckets(), _month_window(), peak_hours() (+7 more)
+### Community 46 - "attendance_trend"
+Cohesion: 0.21
+Nodes (8): attendance_trend(), _day_buckets(), _day_window(), _month_buckets(), _month_window(), peak_hours(), revenue_trend(), _utcnow_naive()
 
-### Community 47 - "Operational analytics queries"
-Cohesion: 0.19
-Nodes (16): PaymentRowActions(), otherStatuses(), UserRowActions(), UserRowActionsProps, Header(), HeaderProps, ThemeToggle(), ThemeToggleProps (+8 more)
+### Community 47 - "PaymentSheets.tsx"
+Cohesion: 0.09
+Nodes (37): ALL_STATUSES, EditPaymentFormData, editPaymentSchema, NewPaymentFormData, newPaymentSchema, PaymentRowActions(), RISKY_STATUSES, toAmount() (+29 more)
 
-### Community 48 - "Live Project State"
-Cohesion: 0.11
-Nodes (19): IdentityFormData, identitySchema, newPasswordField, NewUserFormData, newUserSchema, NOTIFICATION_TYPE_LABEL, NOTIFICATION_TYPE_OPTIONS, ResetPasswordFormData (+11 more)
+### Community 48 - "project.yml"
+Cohesion: 0.08
+Nodes (25): activation_command, activation_command_timeout, added_modes, agent_interface, default_modes, encoding, excluded_apis, excluded_tools (+17 more)
 
 ### Community 49 - "Analytics and branch tests"
-Cohesion: 0.17
-Nodes (15): RootError(), NotFound(), metadata, OfflinePage(), FeaturesSection(), HeroSection(), HomePage(), LandingNavigation() (+7 more)
+Cohesion: 0.22
+Nodes (13): RootError(), NotFound(), metadata, OfflinePage(), FeaturesSection(), HeroSection(), HomePage(), LandingNavigation() (+5 more)
 
 ### Community 50 - "Financial record persistence"
 Cohesion: 0.09
 Nodes (23): _data(), test_athlete_activity(), test_attendance_trend(), test_branch_create_update_delete(), test_branch_delete_conflicts_when_populated(), test_conversation_participant_is_athlete_for_admin(), test_conversation_participant_is_other_party_for_coach(), test_create_conversation_from_coach_side() (+15 more)
 
 ### Community 51 - "Shared design rules"
-Cohesion: 0.17
-Nodes (12): Exercise, _encode(), log_exception(), paginated_response(), create_exercise(), delete_exercise(), get_exercise(), list_exercises() (+4 more)
+Cohesion: 0.29
+Nodes (9): Exercise, create_exercise(), delete_exercise(), get_exercise(), list_exercises(), update_exercise(), ExerciseCreate, ExerciseResponse (+1 more)
 
 ### Community 52 - "UI audit and validation"
 Cohesion: 0.10
 Nodes (19): Canonical grid layouts, Color hierarchy, Content sized badges, Contextual heading caps, Control geometry consistency, Design constraints, Design thinking, Elevation meaning (+11 more)
 
-### Community 53 - "Design System v2 Coordination Specification"
-Cohesion: 0.18
-Nodes (17): useUnfreezeMembershipAction(), PlanForm(), onSubmit(), planSchema, toAmount(), toLatinDigits(), Field(), RegisterFormData (+9 more)
+### Community 53 - "normalizeDigits"
+Cohesion: 0.43
+Nodes (7): positiveAmount(), wholeNumber(), PlanForm(), onSubmit(), planSchema, toAmount(), normalizeDigits()
 
-### Community 54 - "Approved UI upgrade plan"
-Cohesion: 0.16
-Nodes (12): athleteDockItems, athleteNavItems, iconProps, p, PortalLayoutProps, NavItem, Sidebar(), SidebarProps (+4 more)
+### Community 54 - "PortalLayout.tsx"
+Cohesion: 0.14
+Nodes (20): adminDockItems, adminNavItems, p, AdminLayout(), athleteDockItems, athleteNavItems, iconProps, AthleteLayout() (+12 more)
 
 ### Community 55 - "bootstrap_admin.py"
 Cohesion: 0.10
 Nodes (16): Execution ledger reported completion and publication authorization, Review focus for forms navigation and viewports, Task 1 shared fields and controls completion, Task 2 shell overlays and navigation completion, Task 3 athlete goal workflow completion, Task 4 remaining athlete interactions completion, Task 5 consistency and URL state completion, Task 6 verification and handoff checklist (+8 more)
 
-### Community 56 - "Session caches and analytics"
-Cohesion: 0.21
-Nodes (16): difficultyOptions, emptyExerciseValues, ExerciseForm(), ExerciseFormProps, ExerciseFormValues, exerciseSchema, ExerciseSuggestions, toExerciseFormValues() (+8 more)
+### Community 56 - "test_session_hardening.py"
+Cohesion: 0.19
+Nodes (12): _bearer(), _phone(), _register_athlete(), test_desk_check_in_by_phone_and_open_only_list(), test_desk_lookup_resolves_what_staff_can_type(), test_expired_and_tampered_codes_are_refused(), test_logout_with_a_stale_token_cannot_revoke_the_current_session(), test_member_qr_is_signed_short_lived_and_scans() (+4 more)
 
-### Community 57 - "coach/programs/[id]/page.tsx"
-Cohesion: 0.18
-Nodes (14): NewUserFormProps, adminDockItems, adminNavItems, p, AdminLayout(), AthleteLayout(), coachDockItems, coachNavItems (+6 more)
+### Community 57 - "test_checkin_workflow.py"
+Cohesion: 0.31
+Nodes (11): member(), _open_checkin(), _rows(), test_a_backfilled_scan_out_past_the_cap_is_capped(), test_a_late_scan_out_records_the_capped_session(), test_an_open_session_within_the_cap_still_blocks_a_second_entry(), test_forgotten_checkout_is_capped_and_does_not_block_the_next_entry(), test_qr_scan_closes_a_forgotten_session_and_opens_a_new_one() (+3 more)
 
 ### Community 58 - "Approved Lumi UI Upgrade Design"
-Cohesion: 0.11
-Nodes (13): CloneProgramSheetProps, ProgramDetailsPatch, ProgramDetailsSheetProps, BadgeVariant, DIFFICULTIES, difficultyLabels, difficultyVariants, PROGRAM_STATUSES (+5 more)
+Cohesion: 0.12
+Nodes (11): ProgramDetailsPatch, ProgramDetailsSheetProps, BadgeVariant, difficultyLabels, difficultyVariants, PROGRAM_STATUSES, programStatusConfig, userRoleLabels (+3 more)
 
-### Community 59 - "app/layout.tsx"
-Cohesion: 0.14
-Nodes (8): FieldControlProps, FieldProps, TargetController, Props, Props, Label, labelVariants, react
+### Community 60 - "test_national_id.py"
+Cohesion: 0.30
+Nodes (8): _register(), test_digit_only_phone_login_still_works(), test_member_cannot_rekey_their_own_code(), test_register_rejects_duplicate_code(), test_register_rejects_invalid_checksum(), test_register_stores_code_and_login_accepts_it(), test_staff_can_create_and_correct_the_code(), _valid_code()
 
-### Community 60 - "Exercise metadata and forms"
-Cohesion: 0.17
-Nodes (16): ALL_STATUSES, EditPaymentForm(), EditPaymentFormData, editPaymentSchema, EditPaymentSheet(), NewPaymentForm(), NewPaymentFormData, newPaymentSchema (+8 more)
+### Community 61 - "MessagesPage"
+Cohesion: 0.60
+Nodes (3): Page(), Page(), MessagesPage()
 
-### Community 61 - "Route Coverage tests"
-Cohesion: 0.29
-Nodes (12): Page(), Page(), MessagesInner(), MessagesPage(), currentUserId(), requireUserId(), useConversation(), useConversations() (+4 more)
-
-### Community 62 - "Turbo workspace build tasks"
-Cohesion: 0.21
-Nodes (12): Providers(), isValidStoredUser(), AuthContext, AuthProvider(), readStored(), RegisterData, storeFor(), StoreKind (+4 more)
+### Community 62 - "AuthProvider.tsx"
+Cohesion: 0.10
+Nodes (45): CheckInsPage(), handleCheckout(), handleVoid(), currentTimeInput(), isToday(), resolveName(), STATUS_FILTERS, StatusFilter (+37 more)
 
 ### Community 63 - "Accessibility and WCAG principles"
-Cohesion: 0.21
-Nodes (13): buildCapsuleDays(), CapsuleCheckIn, CapsuleDay, capsulePercent(), dayKey(), FA_WEEKDAY, sessionMinutes(), NOW (+5 more)
+Cohesion: 0.18
+Nodes (14): buildCapsuleDays(), CapsuleCheckIn, CapsuleDay, capsulePercent(), dayKey(), FA_WEEKDAY, sessionMinutes(), NOW (+6 more)
 
-### Community 64 - "UserAdminSheets.tsx"
-Cohesion: 0.26
-Nodes (10): Notification, broadcast_notification(), create_notification(), delete_notification(), list_notifications(), mark_all_as_read(), mark_as_read(), NotificationBroadcast (+2 more)
+### Community 64 - "Performance and UX Audit"
+Cohesion: 0.17
+Nodes (9): Below fold content visibility, Historical primary-solid contrast, Lazy client graph slimming, Lighthouse production method, Measured P2 performance roadmap, October Lighthouse remeasurement, Performance and UX Audit, Responsive UX followups (+1 more)
 
 ### Community 65 - "tasks"
 Cohesion: 0.12
@@ -515,24 +507,24 @@ Cohesion: 0.12
 Nodes (13): Focus visibility, Hover and focus content, Keyboard navigation, Non-text contrast, Reduced motion, Semantic landmarks and skip navigation, Text contrast thresholds, Text resizing and reflow (+5 more)
 
 ### Community 67 - "next.config.mjs"
-Cohesion: 0.15
-Nodes (9): assertDeployEnv(), assertPublicOrigin(), CONTENT_SECURITY_POLICY, __dirname, __filename, nextConfig, SECURITY_HEADERS, STATIC_ASSET_CACHE (+1 more)
+Cohesion: 0.16
+Nodes (8): assertDeployEnv(), assertPublicOrigin(), __dirname, __filename, nextConfig, SECURITY_HEADERS, STATIC_ASSET_CACHE, deployBuild
 
-### Community 68 - "Agent synchronization tooling"
-Cohesion: 0.15
-Nodes (13): PageTransition(), roundedMap, Shimmer, ShimmerProps, Segmented(), SegmentedOption, SegmentedProps, sizeMap (+5 more)
+### Community 68 - "[...path]/route.ts"
+Cohesion: 0.33
+Nodes (6): Context, error(), exchangePaths, forward(), safeMethods, upstream
 
-### Community 69 - "Response and account routing"
-Cohesion: 0.15
-Nodes (12): Pressable, PressableProps, DurationScale, EASE_IN_OUT, fadeInStatic, fadeInUp, noMotion, pressable (+4 more)
+### Community 69 - "motion.ts"
+Cohesion: 0.08
+Nodes (31): framer-motion@^12.42.2, Meter(), MeterProps, toneMap, Pressable, PressableProps, roundedMap, Shimmer (+23 more)
 
 ### Community 70 - "Membership plan permissions"
-Cohesion: 0.23
-Nodes (11): AthleteShell(), DOCK_ICONS, DOCK_MAX, NavIconName, NavItem, partitionNav(), AthleteNavIcon(), CheckinNavIcon() (+3 more)
+Cohesion: 0.18
+Nodes (14): AthleteShell(), DOCK_ICONS, DOCK_MAX, NavIconName, NavItem, partitionNav(), PortalBadgeCounts, usePortalBadgeCounts() (+6 more)
 
 ### Community 71 - "Backend dependency versions"
-Cohesion: 0.28
-Nodes (13): patchItemQueries(), patchListQueries(), restoreQueries(), snapshotQueries(), CONTRACT_V2_METHODS, Row, useCompleteProgramExercise(), useDeleteNotification() (+5 more)
+Cohesion: 0.27
+Nodes (14): patchItemQueries(), patchListQueries(), restoreQueries(), snapshotQueries(), CONTRACT_V2_METHODS, Row, useCompleteProgramExercise(), useDeleteNotification() (+6 more)
 
 ### Community 72 - "Contract tests"
 Cohesion: 0.17
@@ -547,12 +539,8 @@ Cohesion: 0.21
 Nodes (11): chartSurface(), ChartTheme, FALLBACK, getServerSnapshot(), getSnapshot(), Listener, listeners, read() (+3 more)
 
 ### Community 75 - "Multi Agent Session History"
-Cohesion: 0.19
+Cohesion: 0.16
 Nodes (12): FadeInProps, FadeInScale(), hiddenTransform(), Reveal(), RevealDirection, RevealProps, ScrollReveal, StaggerContext (+4 more)
-
-### Community 77 - "Skeleton UI behavior"
-Cohesion: 0.30
-Nodes (8): require_roles(), athlete_dashboard(), coach_dashboard(), _compute_streaks(), dashboard_stats(), _program_to_dict(), revenue_data(), _utcnow_naive()
 
 ### Community 78 - "Goal metadata and contracts"
 Cohesion: 0.13
@@ -578,13 +566,13 @@ Nodes (8): AdminLoading(), AthleteLoading(), CoachLoading(), CardSkeleton(), Lis
 Cohesion: 0.15
 Nodes (11): GOAL_CATEGORIES, goalCategoryIndicator, goalCategoryLabels, goalStatusConfig, GoalCreatePatch, GoalSheetProps, BadgeVariant, GOAL_STATUSES (+3 more)
 
-### Community 86 - "Audit Regressions tests"
-Cohesion: 0.17
-Nodes (9): bodoni, estedad, estedadLatin, metadata, montserrat, RootLayout(), vazirmatn, viewport (+1 more)
+### Community 86 - "providers.tsx"
+Cohesion: 0.11
+Nodes (19): next-themes@^0.4.6, bodoni, estedad, estedadLatin, metadata, montserrat, RootLayout(), vazirmatn (+11 more)
 
 ### Community 87 - "Goal"
-Cohesion: 0.27
-Nodes (7): get_db(), DailyReadiness, get_readiness(), readiness_history(), ReadinessInput, save_readiness(), today()
+Cohesion: 0.30
+Nodes (6): DailyReadiness, get_readiness(), readiness_history(), ReadinessInput, save_readiness(), today()
 
 ### Community 88 - "Accessible interaction principles"
 Cohesion: 0.15
@@ -603,8 +591,8 @@ Cohesion: 0.31
 Nodes (8): isolated_app_settings(), probe(), production_env(), run_python(), test_bootstrap_creates_only_admin_without_demo_seed_and_refuses_overwrite(), test_bootstrap_rejects_weak_or_unhashable_password_without_leaking_it(), test_ready_accepts_migrated_database_and_refuses_old_revision(), test_ready_refuses_empty_database_but_health_stays_live()
 
 ### Community 92 - "Agent session history"
-Cohesion: 0.24
-Nodes (10): DemoAccount, LoginPage(), MOCK_DEMO_ACCOUNTS, SEED_DEMO_ACCOUNTS, SignInContent(), StaggerContainer(), StaggerItem(), StaggerItemProps (+2 more)
+Cohesion: 0.23
+Nodes (11): DemoAccount, LoginPage(), MOCK_DEMO_ACCOUNTS, SEED_DEMO_ACCOUNTS, SignInContent(), StaggerContainer(), StaggerItem(), StaggerItemProps (+3 more)
 
 ### Community 93 - "Deployment readiness review — 10 November 2026"
 Cohesion: 0.26
@@ -615,8 +603,8 @@ Cohesion: 0.18
 Nodes (10): Accessible state semantics, Button feedback timing, Error recovery state, Hover and active technique palettes, Interaction and Control Principles, Navigation link treatment, Nine-state button contract, Orthogonal button type style state (+2 more)
 
 ### Community 96 - "Portal error recovery views"
-Cohesion: 0.24
-Nodes (10): UserSheetProps, DirectoryColumn, UserDirectoryProps, NewConversationSheetProps, AuthContextType, AuthResponse, AuthPayload, AuthTokens (+2 more)
+Cohesion: 0.14
+Nodes (13): NewUserFormProps, UserSheetProps, DirectoryColumn, UserDirectoryProps, UserRowActionsProps, NewConversationSheetProps, AuthContextType, RequireAuthProps (+5 more)
 
 ### Community 97 - "Agent synchronization tooling"
 Cohesion: 0.18
@@ -638,25 +626,17 @@ Nodes (9): scripts, build, dev, lint, start, test, test:e2e, test:e2e:real (+1 m
 Cohesion: 0.33
 Nodes (8): BarcodeDetectorCtor, BarcodeDetectorInstance, cameraAvailable(), DetectedBarcode, getDetectorCtor(), QrEntry(), startScan(), QrEntryProps
 
-### Community 103 - "Private PWA cache rules"
-Cohesion: 0.31
-Nodes (6): Props, Props, WorkoutPlayerExercise, WorkoutPlayerRoutine, soundEngine, framer-motion
-
 ### Community 104 - "Coach programs editing"
 Cohesion: 0.22
 Nodes (8): Clean Mock Data and Deploy to Worker Implementation Plan, Global Constraints, Review Focus, Task 1: Purge Mock/Fake Data and Disable Mock Service, Task 2: Worker Node Selection and Server Preparation, Task 3: Containerization & Docker Compose Setup for Worker 1, Task 4: Deployment Execution and Database Initialization on Worker 1, Task 5: Live Verification & Quality Gates
 
-### Community 105 - "Historical Apple Fitness Design Direction"
-Cohesion: 0.29
-Nodes (5): Meter(), MeterProps, toneMap, DURATION, EASE_OUT
-
 ### Community 106 - "Runtime and seed configuration"
-Cohesion: 0.46
+Cohesion: 0.43
 Nodes (4): AdminError(), AthleteError(), CoachError(), PortalErrorView()
 
 ### Community 107 - "Reserved shared package planning"
-Cohesion: 0.39
-Nodes (4): _origin_allowed(), test_explicit_origin_list_still_allowed(), test_foreign_origin_not_allowed_by_regex(), test_preview_origin_allowed_by_regex()
+Cohesion: 0.31
+Nodes (5): _origin_allowed(), test_default_origins_cover_both_loopback_spellings(), test_explicit_origin_list_still_allowed(), test_foreign_origin_not_allowed_by_regex(), test_preview_origin_allowed_by_regex()
 
 ### Community 108 - "Activity capsule design rules"
 Cohesion: 0.25
@@ -665,6 +645,10 @@ Nodes (8): Activity ring and actions demo, Category and workout row demo, Copied
 ### Community 109 - "Security headers and caching"
 Cohesion: 0.29
 Nodes (6): Atomic context commit, Cairn tool ownership, Live state and Cairn plan, Multi-Agent Sync Protocol v2, Session lock, Claude Native Adapter
+
+### Community 110 - "Offline recovery controls"
+Cohesion: 0.22
+Nodes (4): @typescript-eslint/eslint-plugin@^8.74.0, @typescript-eslint/parser@^8.74.0, @typescript-eslint/eslint-plugin, @typescript-eslint/parser
 
 ### Community 111 - "Portal notification badges"
 Cohesion: 0.48
@@ -686,10 +670,6 @@ Nodes (7): Mobile UI Review Screenshot, Light Desktop Workout Program Page UI, L
 Cohesion: 0.40
 Nodes (4): FreezeSheetProps, MembershipFormSheetProps, Membership, MembershipInput
 
-### Community 117 - "Desktop light goal editor"
-Cohesion: 0.33
-Nodes (3): entries, library, m
-
 ### Community 118 - "Mobile dark goal editor"
 Cohesion: 0.33
 Nodes (6): Exercise UI Review, Exercise UI completion — 2026-11-10, Fresh verification, Integration and limits, Result, Visual evidence
@@ -701,10 +681,6 @@ Nodes (5): Planned API client package, Planned config package, Planned UI packag
 ### Community 120 - "Desktop dark landing hero"
 Cohesion: 0.70
 Nodes (4): getOnlineServerSnapshot(), getOnlineSnapshot(), OfflineRetry(), subscribeOnline()
-
-### Community 121 - "Desktop light athlete goal editor"
-Cohesion: 0.60
-Nodes (4): PortalBadgeCounts, usePortalBadgeCounts(), useNotifications(), useUnreadMessageCount()
 
 ### Community 122 - "Mobile dark landing hero"
 Cohesion: 0.40
@@ -782,14 +758,6 @@ Nodes (5): Compact dark admin shell, Install banner on admin form, Mobile club s
 Cohesion: 0.40
 Nodes (5): Compact warm admin settings shell, Light club branch form start, Light staff accounts and creation controls, Mobile light admin settings, White installation banner and accessibility
 
-### Community 141 - "Shared portal UI primitives"
-Cohesion: 0.50
-Nodes (4): Active-day capsule display, Activity history portrait screenshot, Attendance duration table, Floating dock navigation
-
-### Community 142 - "Vercel build configuration"
-Cohesion: 0.50
-Nodes (4): Landing action buttons, Lumi wordmark, Portrait Lumi landing screenshot, Women gym platform hero
-
 ### Community 143 - "Unhandled application error responses"
 Cohesion: 0.50
 Nodes (4): Agent lock protocol, Antigravity Agent Sync Rules, Atomic session handoff, Cairn checkpoints
@@ -806,6 +774,10 @@ Nodes (3): Installed Next.js documentation, Next.js Generated Agent Rules, Web C
 Cohesion: 0.67
 Nodes (4): Playfair Display, Playfair Display Font License, Reserved Font Name Playfair Display, SIL Open Font License1.1
 
+### Community 151 - "StatTile.tsx"
+Cohesion: 0.33
+Nodes (6): AnimatedCounter(), AnimatedCounterProps, DeltaChip(), StatTile(), StatTileProps, toneMap
+
 ### Community 153 - "Jakarta Sans license obligations"
 Cohesion: 0.50
 Nodes (3): buildCommand, framework, $schema
@@ -813,18 +785,6 @@ Nodes (3): buildCommand, framework, $schema
 ### Community 156 - "Touch icon 167 identity"
 Cohesion: 0.50
 Nodes (4): UI Screenshot: Dark Desktop Workout Page, Lumi Wellness App, UI Screenshot: Dark Desktop Workout Player, UI Screenshot: Dark Mobile Workout Page
-
-### Community 157 - "Touch icon 180 identity"
-Cohesion: 0.67
-Nodes (3): Activity readout and table, Capsule chart light screenshot, Rose capsule chart
-
-### Community 158 - "Outlined favicon identity"
-Cohesion: 0.67
-Nodes (3): Capsule chart hover screenshot, Dark pink capsule chart, Hover duration tooltip
-
-### Community 159 - "PWA icon 192 identity"
-Cohesion: 0.67
-Nodes (3): Capsule chart dark screenshot, Dark activity capsule state, Persian activity summary
 
 ### Community 160 - "PWA icon 512 identity"
 Cohesion: 0.67
@@ -855,24 +815,24 @@ Cohesion: 0.67
 Nodes (3): Accessibility contract, Associated form errors and async live status, Radix keyboard and visible focus contract
 
 ## Knowledge Gaps
-- **470 isolated node(s):** `Reported final automated verification`, `Execution ledger reported completion and publication authorization`, `Approved design status and preserved identity`, `Previous fullstack continuity`, `UI audit scope and baseline` (+465 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1346 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **63 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **458 isolated node(s):** `Reported final automated verification`, `Execution ledger reported completion and publication authorization`, `Approved design status and preserved identity`, `Previous fullstack continuity`, `UI audit scope and baseline` (+453 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1417 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **67 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `app/layout.tsx` to `Portal data and formatting`, `coaches/[id]/page.tsx`, `routers/auth.py`, `Authentication and role enforcement`, `Program and goal form controls`, `Membership approval lifecycle`, `Athlete detail coaching workflows`, `Workout and notification state`, `training_programs.py`, `Lumi social preview identity`, `Vazirmatn font license obligations`, `Shared API data types`, `Analytics chart rendering`, `Web testing dependencies`, `users.py`, `Continuous integration verification`, `User experience laws`, `Dashboard and attendance responses`, `Membership editing forms`, `Portal dashboard metrics`, `Operational analytics queries`, `Live Project State`, `Analytics and branch tests`, `Design System v2 Coordination Specification`, `Approved UI upgrade plan`, `Session caches and analytics`, `coach/programs/[id]/page.tsx`, `Exercise metadata and forms`, `Route Coverage tests`, `Turbo workspace build tasks`, `Accessibility and WCAG principles`, `Agent synchronization tooling`, `Response and account routing`, `Membership plan permissions`, `Typography Principles`, `Multi Agent Session History`, `Agent session history`, `Deployment readiness review — 10 November 2026`, `Dual Theme Design Preview`, `Private PWA cache rules`, `Historical Apple Fitness Design Direction`, `Runtime and seed configuration`, `Desktop dark landing hero`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `Portal data and formatting`, `routers/auth.py`, `Authentication and role enforcement`, `ScenicCourseBackground.tsx`, `utils.ts`, `NewUserForm.tsx`, `Workout and notification state`, `training_programs.py`, `StatTile.tsx`, `formatPersianNumber`, `Analytics chart rendering`, `Web testing dependencies`, `admin/notifications/page.tsx`, `Input`, `coaches/[id]/page.tsx`, `apiErrorMessage`, `Membership editing forms`, `PaymentSheets.tsx`, `Analytics and branch tests`, `PortalLayout.tsx`, `_use-target.ts`, `AuthProvider.tsx`, `Accessibility and WCAG principles`, `motion.ts`, `Membership plan permissions`, `Typography Principles`, `Multi Agent Session History`, `providers.tsx`, `Agent session history`, `Deployment readiness review — 10 November 2026`, `Dual Theme Design Preview`, `Desktop dark landing hero`, `ScenicBackground.tsx`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Are the 109 inferred relationships involving `User` (e.g. with `get_current_user()` and `get_optional_user()`) actually correct?**
+  _`User` has 109 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Reported final automated verification`, `Execution ledger reported completion and publication authorization`, `Approved design status and preserved identity` to the rest of the system?**
-  _470 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _458 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `API contract and privileges` be split into smaller, more focused modules?**
   _Cohesion score 0.015503875968992248 - nodes in this community are weakly interconnected._
-- **Why does `cn()` connect `Portal data and formatting` to `coaches/[id]/page.tsx`, `Authentication and role enforcement`, `Membership approval lifecycle`, `Athlete detail coaching workflows`, `training_programs.py`, `Vazirmatn font license obligations`, `Shared API data types`, `Analytics chart rendering`, `Web testing dependencies`, `users.py`, `Continuous integration verification`, `User experience laws`, `Operational analytics queries`, `Analytics and branch tests`, `Approved UI upgrade plan`, `app/layout.tsx`, `Route Coverage tests`, `Accessibility and WCAG principles`, `Agent synchronization tooling`, `Response and account routing`, `Paginated API list loading`, `Deployment readiness review — 10 November 2026`, `Historical Apple Fitness Design Direction`?**
+- **Why does `lucide-react` connect `react` to `Portal data and formatting`, `routers/auth.py`, `Authentication and role enforcement`, `utils.ts`, `NewUserForm.tsx`, `test_goal_creation_permissions.py`, `Peach Lumi logo identity`, `Transparent Lumi logo identity`, `training_programs.py`, `StatTile.tsx`, `formatPersianNumber`, `Analytics chart rendering`, `Web testing dependencies`, `admin/notifications/page.tsx`, `Input`, `coaches/[id]/page.tsx`, `apiErrorMessage`, `PaymentSheets.tsx`, `Analytics and branch tests`, `PortalLayout.tsx`, `AuthProvider.tsx`, `Accessibility and WCAG principles`, `Agent session history`, `Deployment readiness review — 10 November 2026`, `Dual Theme Design Preview`, `Desktop dark landing hero`?**
   _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **Should `Portal data and formatting` be split into smaller, more focused modules?**
-  _Cohesion score 0.07049504950495049 - nodes in this community are weakly interconnected._
-- **Why does `lucide-react` connect `Shared API data types` to `Portal data and formatting`, `coaches/[id]/page.tsx`, `routers/auth.py`, `Authentication and role enforcement`, `Program and goal form controls`, `Membership approval lifecycle`, `Athlete detail coaching workflows`, `test_goal_creation_permissions.py`, `Peach Lumi logo identity`, `Transparent Lumi logo identity`, `Analytics chart rendering`, `users.py`, `Continuous integration verification`, `User experience laws`, `Dashboard and attendance responses`, `Operational analytics queries`, `Live Project State`, `Analytics and branch tests`, `Design System v2 Coordination Specification`, `Approved UI upgrade plan`, `Session caches and analytics`, `coach/programs/[id]/page.tsx`, `Exercise metadata and forms`, `Route Coverage tests`, `Accessibility and WCAG principles`, `Agent session history`, `Deployment readiness review — 10 November 2026`, `Dual Theme Design Preview`, `Private PWA cache rules`, `Runtime and seed configuration`, `Desktop dark landing hero`?**
-  _High betweenness centrality (0.017) - this node is a cross-community bridge._
-- **Should `coaches/[id]/page.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.0892929292929293 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06566791510611736 - nodes in this community are weakly interconnected._
+- **Why does `ApiResponse` connect `Directories and activity navigation` to `Portal error recovery views`, `Backend dependency versions`, `Landing artwork and workout overlays`, `Membership editing forms`, `Portal dashboard metrics`, `Desktop dark goal editor`, `Security tests`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._

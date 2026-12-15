@@ -359,18 +359,20 @@ transitions rather than idempotent setters, so a second freeze is an error, not
 a no-op — `test_freeze_is_rejected_unless_the_membership_is_active` pins that
 down so the mock can never end up stricter than the API.
 
-### 13. The mock layer does not cover seven client methods
+### 13. The mock layer does not cover the auth plumbing
 
 `login`, `logout`, `register`, `refreshToken` and `getProfile` are session
 plumbing that mock mode handles through its own fixture passwords rather than
-the client; `getBranch` is a single-row fetch with no screen behind it. The
-seventh, `qrCheckIn`, is the only deliberate dead end: in mock mode the hook
-rejects with "QR check-in not available in mock mode" instead of faking a scan,
-because a scanner demo that succeeds against no hardware is more misleading
-than one that says it is unavailable.
+the client; `getBranch` is a single-row fetch with no screen behind it. Every
+other client method has a mock counterpart, including the desk flow:
+`qrCheckIn`, `deskCheckIn` and `lookupDeskMember` resolve a member by id,
+national code, phone or email like the server does. `GET /check-ins/qr/code`
+is served by the `useMemberQrCode` hook itself in mock mode (a user-id
+stand-in, because the demo layer has no signing key) — the code scans at the
+mock desk exactly as the signed one does at the real one.
 
 §6's "implement **every** new method" holds — every method a hook can reach is
-implemented. These seven are reachable only from `ApiClient`.
+implemented. These six are reachable only from `ApiClient`.
 
 ### 14. Three server routes had no caller; five apparent gaps were decorator aliases
 
@@ -500,3 +502,76 @@ and cannot create a goal through POST.
   on Postgres. Production startup no longer runs `Base.metadata.create_all` —
   the schema comes from Alembic (`0004` adds `users.token_version` and the
   hot-path indexes).
+
+## Session hardening (December 2026)
+
+- **Member QR is signed and short-lived.** `GET /api/v1/check-ins/qr/code`
+  (athlete only, `403` for any other role) returns
+  `{ "code": "lumi:<userId>:<unix>:<hmac>", "expiresAt": ISO }` and
+  `Cache-Control: no-store`. The code is an HMAC-SHA256 (key: `SECRET_KEY`) over
+  `qr|<userId>|<unix>` truncated to 32 hex characters, valid for
+  `QR_CODE_TTL_SECONDS = 120`. `POST /api/v1/check-ins/qr/check-in` (staff)
+  takes `{ "code": str }` and **only** accepts a valid signed code: a raw
+  user id, an expired code or a tampered signature answers `400`
+  `"Invalid or expired check-in code"`; a correctly signed code for a user id
+  that is not an active athlete answers `404` `"Member not found"`. The client
+  polls the code every 60s, so roughly a minute of validity is always on screen.
+- **The desk resolves what staff can type.** New staff routes
+  `POST /api/v1/check-ins/desk/lookup` and `POST /api/v1/check-ins/desk/check-in`
+  take the same `{ "code": str }` body and resolve it in this order: user id,
+  national code (checksum-validated), phone (all stored spellings), email
+  (case-insensitive). `lookup` returns `{ id, firstName, lastName }` or `404`
+  `"Member not found"` — and unlike `qr/check-in` it never accepts a signed
+  code. `desk/check-in` opens a session for the resolved active athlete, or
+  `400` `"Member already checked in"`.
+- **Open-session filter.** `GET /api/v1/check-ins` accepts `open_only=true`
+  (snake_case; the camelCase `openOnly` is not wired) and returns only sessions
+  with no `checkOutTime`. Ordering is `checkInTime DESC, id DESC` and each row
+  now carries `user: { id, firstName, lastName }` when the record has an owner.
+  The reception desk asks for `open_only=true` instead of downloading every
+  check-in ever made to filter the open ones in the browser.
+- **Ledger totals aggregate in SQL.** New staff route
+  `GET /api/v1/payments/summary` →
+  `{ completedTotal, pendingTotal, totalAmount, count }` (floats and an int,
+  `completedTotal` / `pendingTotal` are sums over `status`; `totalAmount` is the
+  sum over every status). Declared before `/{payment_id}` so the path is not
+  swallowed by the detail route. `GET /api/v1/payments` accepts `page`,
+  `page_size`, `status`, `method`, `user_id`, `date_from`, `date_to` — the
+  payments directory asks for one page and reads `meta.total` for pagination.
+- **Per-account login ceiling.** `POST /api/v1/auth/login` charges a second
+  bucket `account:<normalized identifier>` with `LOGIN_RATE_LIMIT_ACCOUNT`
+  (default 15 per minute) next to the per-IP `LOGIN_RATE_LIMIT` (default 5).
+  Failure-only charging, like the IP bucket. Both are still in-process
+  dictionaries; the store is swept once per window when it grows past 512
+  buckets so a stream of distinct IPs cannot grow it forever.
+- **Logout is stamp-checked before revoking.** `POST /api/v1/auth/logout`
+  bumps `token_version` only when the presented refresh token's `session` claim
+  still matches `session_stamp(user)` — a stale token (issued before a password
+  change or a previous logout) is answered 200 but cannot sign the account out.
+- **Missing credentials are 401.** `HTTPBearer(auto_error=False)` plus an
+  explicit `401` with `WWW-Authenticate: Bearer` replaced Starlette's `403` for
+  a missing `Authorization` header, which the frontend correctly reads as
+  "sign in again". The `test_unauthenticated_requests_rejected` xfail is now a
+  plain passing test.
+- **Browser session lives in httpOnly cookies.** The browser calls
+  `/api/v1/<path>` on its own origin; `apps/web/src/app/api/v1/[...path]/route.ts`
+  forwards to the API and keeps the pair in `httpOnly` cookies. `POST /auth/login`,
+  `/auth/register` and `/auth/refresh` are exchange paths — their `tokens` are
+  stripped from the JSON body (`data.user` only) and set as cookies instead.
+  `POST /auth/logout` clears them (even on a 401/403 refresh). Mutations require
+  `Origin` to equal the request origin and `X-Lumi-Browser: 1`; cross-site reads
+  are refused by `Sec-Fetch-Site`. `GET /auth/refresh` when no refresh cookie is
+  present answers 401 so the client's redirect branch runs.
+- **CSP is built per request with a nonce.**
+  `apps/web/src/proxy.ts` (Next 16 proxy/middleware) puts a fresh nonce in the
+  request headers (`x-nonce`) and in the `Content-Security-Policy` response
+  header (`script-src 'self' 'nonce-…' 'strict-dynamic'`, `unsafe-eval` only in
+  development). `app/layout.tsx` reads it and passes it to `ThemeProvider`, so
+  the `next-themes` inline script is allowed by nonce instead of
+  `unsafe-inline`; `next.config.mjs` no longer sets a CSP. The trade-off:
+  every page is now dynamic (server-rendered per request), which is what a
+  nonce costs.
+- **Financial fields stay `Float`.** `membership_plans.price`,
+  `memberships.price`/`discount_amount`/`final_price` and `payments.amount` are
+  still SQL `Float` — the review calls for integer Rial plus a data migration,
+  which is a separate change (not done in this round).
