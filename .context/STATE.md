@@ -1,9 +1,9 @@
 <!--schema:2.0.0-->
-<!--agent:freemilk-->
-<!--timestamp:2026-12-16T02:40:00+03:30-->
+<!--agent:antigravity-->
+<!--timestamp:2026-12-16T19:35:00+03:30-->
 
 # 🎯 هدف جاری
-رفع کامل یافته‌های «بازبینی جامع فنی ۱۵ دسامبر ۲۰۲۶» (P0/P1/P2) — از جمله توکن httpOnly+CSP nonce، پیام‌های زنده، تجمیع‌های سرور، ویرایش پروفایل ورزشکار، QR امضاشدهٔ کوتاه‌عمر، سقف ورود per-account — و به‌روزرسانی مستندات، `graphify-out` و دانش ایجنت.
+رفع کامل یافته‌های «بازبینی جامع فنی ۱۵ دسامبر ۲۰۲۶» (P0/P1/P2) و تکمیل مستندات/مجوز مخزن (`LICENSE` و نشان‌های `README.md`).
 
 ## ✅ کارهای انجام‌شده
 - **نشست مرورگر در کوکی httpOnly (بزرگ‌ترین کار P1):** `api-client.ts` دیگر توکن ذخیره یا ارسال نمی‌کند؛ `baseURL` حالا `/api/v1` هم‌مبدأ است و مسیر `apps/web/src/app/api/v1/[...path]/route.ts` (Next Route Handler) درخواست را به API می‌رساند و زوج access/refresh را در کوکی `httpOnly` می‌گذارد (`__Host-lumi-access`/`__Host-lumi-refresh` روی HTTPS؛ `lumi-access`/`lumi-refresh` روی لوپ‌بک http). مسیرهای تبادل (`auth/login`, `auth/register`, `auth/refresh`) توکن‌ها را از بدنهٔ JSON حذف می‌کنند (`data.user` فقط) و کوکی می‌گذارند؛ `auth/logout` کوکی‌ها را پاک می‌کند (حتی روی 401/403). هر mutation باید `Origin` دقیقاً برابر origin درخواست و هدر `X-Lumi-Browser: 1` داشته باشد (گارد CSRF)، و خوانش cross-site با `Sec-Fetch-Site` رد می‌شود. `AuthProvider` بدون `tokens`/`refreshAccessToken` است؛ `logout()` حالا `async` و `boolean` است؛ `refreshInFlight` جای `failedQueue`/`isRefreshing` را گرفت. در storage فقط hint کاربر (`{id, role, firstName, lastName, branchId, status}`) می‌ماند و کلید قدیمی `auth_tokens` در هر نشست پاک می‌شود. `login`/`register` با `rememberMe` یا تا `p:`/`s:` در مقدار کوکیِ refresh ماندگاری را تعیین می‌کنند. `SW` به `v5` رفت.
